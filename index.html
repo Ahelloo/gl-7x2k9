@@ -68,6 +68,27 @@ select option{background:var(--bg2);color:var(--fg)}
 textarea{min-height:7rem;resize:vertical;font-family:var(--font-m);font-size:.82rem}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .f-name{flex:1 1 12rem}.f-note{flex:2 1 14rem}
+.owner{z-index:20}
+.sugg-wrap{position:relative;display:flex;flex-direction:column;flex:1 1 12rem;min-width:0}
+#sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;list-style:none;margin:0;padding:6px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.5);max-height:22rem;overflow:auto}
+#sugg[hidden]{display:none}
+.s-item{display:flex;align-items:center;gap:12px;padding:8px;border-radius:10px;cursor:pointer}
+.s-item.on,.s-item:hover{background:rgba(126,224,181,.12)}
+.s-txt{display:flex;flex-direction:column;min-width:0}
+.s-name{font-weight:600;overflow-wrap:anywhere}
+.s-meta{font-size:.74rem;color:var(--dim)}
+.s-note{padding:10px;font-size:.82rem;color:var(--muted)}
+.cover{width:72px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:var(--field);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.cover.none{display:inline-block}
+#cover-prev{display:flex;align-items:center;gap:10px;font-size:.8rem;color:var(--muted);flex:1 1 100%}
+#cover-prev[hidden]{display:none}
+.ginfo{display:flex;align-items:center;gap:14px;min-width:0}
+.ginfo>div{min-width:0}
+.rname,.pname{display:flex;align-items:center;gap:10px}
+.rname .cover{width:48px;height:30px;border-radius:6px}
+.pname .cover{width:56px;height:34px;border-radius:6px}
+.slot.s-winner .pname .cover{width:76px;height:46px}
+footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .f-rate{flex:0 0 auto;display:flex;flex-direction:column;gap:5px}
 .lblx{font-size:.74rem;letter-spacing:.04em;color:var(--muted)}
 .hint{margin:0;font-size:.8rem;color:var(--dim)}
@@ -205,13 +226,14 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
   <section class="panel glass owner" id="owner" hidden aria-label="Edit the list">
     <h2>Add a game</h2>
     <form id="add-form">
-      <label class="f-name" for="g-name">Game<input id="g-name" autocomplete="off" required></label>
+      <div class="sugg-wrap f-name"><label for="g-name">Game<input id="g-name" autocomplete="off" required></label><ul id="sugg" role="listbox" aria-label="Game suggestions" hidden></ul></div>
       <label class="f-year" for="g-year">Year<input id="g-year" type="number" min="1970" max="2100" step="1" required></label>
       <div class="f-rate"><span class="lblx" id="g-stars-l">Rating</span><div id="g-stars" aria-labelledby="g-stars-l"></div></div>
       <label class="f-note" for="g-note">Note (optional)<input id="g-note" autocomplete="off"></label>
+      <div id="cover-prev" hidden></div>
       <div class="form-actions"><button class="primary" id="add-btn" type="submit">Add</button></div>
     </form>
-    <p class="hint">Pick 1 to 3 stars and the year. For the A.G.O.T.Y nominees, use “Add as nominee” on a game in the list below (up to 5 per year). To make a game the Winner, Runner-up or Third place of its year, use its “Result” box. To change a rating later, tap the stars on that game.</p>
+    <p class="hint">Pick 1 to 3 stars and the year. For the A.G.O.T.Y nominees, use “Add as nominee” on a game in the list below (up to 5 per year). To make a game the Winner, Runner-up or Third place of its year, use its “Result” box. To change a rating later, tap the stars on that game. Start typing a game name to pick it from the game database and add its cover.</p>
     <details>
       <summary>Paste my whole list</summary>
       <form id="bulk-form">
@@ -261,7 +283,7 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
     <div class="years" id="last-years"></div>
   </section>
 
-  <footer><span>Game Log</span><span>Updates live, no refresh needed</span></footer>
+  <footer><span>Game Log</span><span>Updates live, no refresh needed</span><span>Game data and covers from <a href="https://rawg.io" target="_blank" rel="noopener noreferrer">RAWG</a></span></footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -274,6 +296,7 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
 /* ===== SETUP: paste your Firebase details here (see the steps in the chat). Leave as is to run in local-only mode. ===== */
 window.GAMELOG_CONFIG = {
   ownerEmail: 'am01005555425@gmail.com',
+  rawgKey: '613caae60b5042f99a69704bf20cece3',
   firebase: {
     apiKey: 'AIzaSyCeQs1LJeK5MW1fkULJFmTJ7t_EUZdms1I',
     authDomain: 'games-logs.firebaseapp.com',
@@ -430,6 +453,12 @@ window.GAMELOG_CONFIG = {
     }
     for (const kid of kids) if (kid != null) n.append(kid);
     return n;
+  };
+  const coverImg = (u) => {
+    if (!u) return null;
+    const im = h('img', { class: 'cover', src: u, alt: '', loading: 'lazy' });
+    im.addEventListener('error', () => im.remove());
+    return im;
   };
   /* Ratings are 1 to 3 stars. Older 0-10 ratings are mapped onto the 3-star scale. */
   const toStars = (r) => {
@@ -715,11 +744,11 @@ window.GAMELOG_CONFIG = {
       const stars = starRating(shown, { editable: isEditor, onPick: (n) => pickRow(g, n, stars) });
       const li = h('li', { class: 'game', 'data-id': g.id },
         h('div', { class: 'score' }, stars),
-        h('div', {}, h('div', { class: 'gname' }, g.name,
+        h('div', { class: 'ginfo' }, coverImg(g.cover), h('div', {}, h('div', { class: 'gname' }, g.name,
           g.year ? h('span', { class: 'yr', text: String(g.year) }) : (isEditor ? h('span', { class: 'yr none', text: 'no year' }) : null),
           g.agoty ? h('span', { class: 'yr gold', text: 'Nominee' }) : null,
           g.podium ? h('span', { class: 'yr gold', text: PLACE_LABEL[g.podium] }) : null),
-          g.note ? h('div', { class: 'note', text: g.note }) : null));
+          g.note ? h('div', { class: 'note', text: g.note }) : null)));
       if (isEditor) {
         const armed = armedId === g.id;
         const del = h('button', { type: 'button', class: 'danger' + (armed ? ' armed' : ''), text: armed ? 'Confirm remove' : 'Remove',
@@ -753,7 +782,7 @@ window.GAMELOG_CONFIG = {
       const ol = h('ol', { class: 'ranks' });
       list.forEach((g, i) => {
         const li = h('li', { class: 'rank r' + (i + 1), 'data-key': y + ':' + g.id },
-          h('span', { class: 'rn', text: String(i + 1) }), h('span', { class: 'rname', text: g.name }), h('span', { class: 'rstars', text: starsText(g.rating) }));
+          h('span', { class: 'rn', text: String(i + 1) }), h('span', { class: 'rname' }, coverImg(g.cover), g.name), h('span', { class: 'rstars', text: starsText(g.rating) }));
         if (isEditor) {
           const up = h('button', { type: 'button', class: 'mv', 'aria-label': 'Move ' + g.name + ' up', text: '▲', onclick: () => moveAgoty(g, -1) });
           const dn = h('button', { type: 'button', class: 'mv', 'aria-label': 'Move ' + g.name + ' down', text: '▼', onclick: () => moveAgoty(g, 1) });
@@ -799,7 +828,7 @@ window.GAMELOG_CONFIG = {
         const g = rec[place];
         ul.append(h('li', { class: 'slot s-' + place + (g ? '' : ' vacant'), 'data-key': g ? y + ':' + place + ':' + g.id : '' },
           h('span', { class: 'medal', text: PLACE_MEDAL[place] }),
-          h('span', {}, h('span', { class: 'plabel', text: place === 'winner' ? 'A.G.O.T.Y winner' : PLACE_LABEL[place] }), h('span', { class: 'pname', text: g ? g.name : 'Not chosen yet' })),
+          h('span', {}, h('span', { class: 'plabel', text: place === 'winner' ? 'A.G.O.T.Y winner' : PLACE_LABEL[place] }), h('span', { class: 'pname' }, g ? coverImg(g.cover) : null, g ? g.name : 'Not chosen yet')),
           h('span', { class: 'rstars', text: g ? starsText(g.rating) : '' })));
       }
       box.append(h('article', { class: 'pcard glass' }, h('div', { class: 'yhead' }, h('div', { class: 'ynum', text: String(y) }), h('div', { class: 'ycount', text: 'A.G.O.T.Y results' })), ul));
@@ -895,6 +924,78 @@ window.GAMELOG_CONFIG = {
   }
   const logAdd = (entry) => db.collection('log').add({ ...entry, ts: Date.now() });
 
+
+  /* ---------- game suggestions from RAWG ---------- */
+  const RAWG_KEY = String((window.GAMELOG_CONFIG && window.GAMELOG_CONFIG.rawgKey) || '').trim();
+  const rawgOn = !!RAWG_KEY && !/PASTE/i.test(RAWG_KEY);
+  const suggBox = $('sugg'), nameIn = $('g-name'), coverPrev = $('cover-prev');
+  let pickedCover = '', lastPickedName = '', suggTimer = null, suggSeq = 0, suggItems = [], suggIdx = -1, suggAbort = null;
+  const sized = (u, w) => String(u || '').replace('/media/games/', '/media/resize/' + w + '/-/games/');
+  function clearCover() { pickedCover = ''; lastPickedName = ''; coverPrev.hidden = true; coverPrev.replaceChildren(); }
+  function closeSugg() { suggBox.hidden = true; suggBox.replaceChildren(); suggItems = []; suggIdx = -1; nameIn.setAttribute('aria-expanded', 'false'); }
+  function showCover(url, name) {
+    coverPrev.replaceChildren(h('img', { class: 'cover', src: url, alt: '' }), h('span', { text: 'Cover picked for ' + name }),
+      h('button', { type: 'button', 'aria-label': 'Remove the cover', text: 'Remove cover', onclick: clearCover }));
+    coverPrev.hidden = false;
+  }
+  function pickSugg(it) {
+    nameIn.value = it.name;
+    const y = parseInt(String(it.released || '').slice(0, 4), 10);
+    if (validYear(y)) $('g-year').value = String(y);
+    if (it.background_image && /^https:\/\/media\.rawg\.io\//.test(it.background_image)) { pickedCover = sized(it.background_image, 420); lastPickedName = it.name; showCover(pickedCover, it.name); }
+    else clearCover();
+    closeSugg();
+  }
+  function renderSugg(items, note) {
+    suggBox.replaceChildren(); suggItems = items; suggIdx = -1;
+    if (note) suggBox.append(h('li', { class: 's-note', text: note }));
+    items.forEach((it) => {
+      const li = h('li', { class: 's-item', role: 'option' },
+        it.background_image ? h('img', { class: 'cover', src: sized(it.background_image, 200), alt: '' }) : h('span', { class: 'cover none' }),
+        h('span', { class: 's-txt' }, h('span', { class: 's-name', text: it.name }), h('span', { class: 's-meta', text: it.released ? String(it.released).slice(0, 4) : 'Year unknown' })));
+      li.addEventListener('mousedown', (ev) => { ev.preventDefault(); pickSugg(it); });
+      suggBox.append(li);
+    });
+    suggBox.hidden = !(note || items.length);
+    nameIn.setAttribute('aria-expanded', String(!suggBox.hidden));
+  }
+  function searchRawg(term) {
+    const seq = ++suggSeq;
+    if (suggAbort) suggAbort.abort();
+    suggAbort = ('AbortController' in window) ? new AbortController() : null;
+    fetch('https://api.rawg.io/api/games?key=' + encodeURIComponent(RAWG_KEY) + '&search=' + encodeURIComponent(term) + '&page_size=6', suggAbort ? { signal: suggAbort.signal } : undefined)
+      .then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then((d) => {
+        if (seq !== suggSeq) return;
+        const items = ((d && d.results) || []).filter((x) => x && x.name);
+        renderSugg(items, items.length ? '' : 'No match. You can still type the name yourself.');
+      })
+      .catch((e) => {
+        if ((e && e.name === 'AbortError') || seq !== suggSeq) return;
+        renderSugg([], 'Could not reach the game database. You can still type the name yourself.');
+      });
+  }
+  if (rawgOn) {
+    nameIn.setAttribute('role', 'combobox'); nameIn.setAttribute('aria-autocomplete', 'list'); nameIn.setAttribute('aria-controls', 'sugg'); nameIn.setAttribute('aria-expanded', 'false');
+    nameIn.addEventListener('input', () => {
+      if (pickedCover && nameIn.value.trim() !== lastPickedName) clearCover();
+      clearTimeout(suggTimer);
+      const t = nameIn.value.trim();
+      if (t.length < 2) { suggSeq++; return closeSugg(); }
+      suggTimer = setTimeout(() => searchRawg(t), 300);
+    });
+    nameIn.addEventListener('keydown', (ev) => {
+      if (suggBox.hidden || !suggItems.length) { if (ev.key === 'Escape') closeSugg(); return; }
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        suggIdx = (suggIdx + (ev.key === 'ArrowDown' ? 1 : -1) + suggItems.length) % suggItems.length;
+        [...suggBox.querySelectorAll('.s-item')].forEach((el, i) => { el.classList.toggle('on', i === suggIdx); if (i === suggIdx) el.scrollIntoView({ block: 'nearest' }); });
+      } else if (ev.key === 'Enter' && suggIdx >= 0) { ev.preventDefault(); pickSugg(suggItems[suggIdx]); }
+      else if (ev.key === 'Escape') closeSugg();
+    });
+    nameIn.addEventListener('blur', () => setTimeout(closeSugg, 150));
+  }
+
   $('add-form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const name = $('g-name').value.trim(), rating = pickedStars, note = $('g-note').value.trim(), year = parseInt($('g-year').value, 10);
@@ -904,9 +1005,9 @@ window.GAMELOG_CONFIG = {
     if (games.some((g) => String(g.name).toLowerCase() === name.toLowerCase())) return say(name + ' is already in the list. Tap its stars below to change the rating.');
     guarded(async () => {
       const now = Date.now();
-      await db.collection('games').add({ name, rating, year, note, addedAt: now, updatedAt: now });
+      await db.collection('games').add(Object.assign({ name, rating, year, note, addedAt: now, updatedAt: now }, pickedCover ? { cover: pickedCover } : {}));
       await logAdd({ type: 'added', name, rating, year });
-      $('add-form').reset(); $('g-year').value = String(year); pickedStars = 0; setStars(addPick, 0, false); $('g-name').focus();
+      $('add-form').reset(); clearCover(); closeSugg(); $('g-year').value = String(year); pickedStars = 0; setStars(addPick, 0, false); $('g-name').focus();
     });
   });
 
@@ -1015,8 +1116,8 @@ window.GAMELOG_CONFIG = {
   db.collection('games').onSnapshot((snap) => {
     settle(snap);
     const next = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((g) => g.name != null && Number.isFinite(Number(g.rating)))
-      .map((g) => ({ ...g, rating: toStars(g.rating), year: toYear(g.year), agoty: g.agoty === true, podium: PLACES.includes(g.podium) ? g.podium : '', agotyPos: Number.isFinite(Number(g.agotyPos)) ? Number(g.agotyPos) : 0 }));
-    const sig = next.map((g) => [g.id, g.name, g.rating, g.year, g.agoty, g.agotyPos, g.podium, g.note || ''].join('\u0001')).sort().join('\u0002');
+      .map((g) => ({ ...g, rating: toStars(g.rating), year: toYear(g.year), agoty: g.agoty === true, cover: (typeof g.cover === 'string' && /^https:\/\/media\.rawg\.io\//.test(g.cover)) ? g.cover : '', podium: PLACES.includes(g.podium) ? g.podium : '', agotyPos: Number.isFinite(Number(g.agotyPos)) ? Number(g.agotyPos) : 0 }));
+    const sig = next.map((g) => [g.id, g.name, g.rating, g.year, g.agoty, g.agotyPos, g.podium, g.cover, g.note || ''].join('\u0001')).sort().join('\u0002');
     if (sig === lastSig) return;
     lastSig = sig;
     const apply = () => { games = next; renderStats(); renderTicker(); renderGames(true); renderAgoty(true); renderLast(true); if (hasST) ScrollTrigger.refresh(); };
