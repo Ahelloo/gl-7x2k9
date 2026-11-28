@@ -159,6 +159,19 @@ ul{list-style:none;margin:0;padding:0}
 .slot.s-winner .pname{font-weight:700;font-size:1.12rem;color:var(--gold)}
 .slot.vacant .pname{color:var(--dim);font-weight:400;font-style:italic}
 .edit select{width:auto;padding:6px 10px}
+.qm{display:inline-flex;align-items:center;justify-content:center;width:1.5rem;height:1.5rem;padding:0;border:0;background:none;border-radius:6px;font-size:1.35rem;font-weight:700;line-height:1;color:var(--star-off);cursor:default;transition:color .25s,text-shadow .25s}
+.qm.on{color:#ff8f7a;text-shadow:0 0 10px rgba(255,143,122,.55)}
+.stars.editable .qm{cursor:pointer}
+.stars.editable .qm:not(.on):hover{color:#ff8f7a;opacity:.7}
+.stars:not(.editable) .qm:not(.on){display:none}
+.stars.bad:not(.editable) .star{display:none}
+.stars.lg .qm{width:2.4rem;height:2.4rem;font-size:2.1rem}
+.cpick{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;padding:10px 0 4px}
+.crow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cpick input{width:min(100%,18rem);padding:8px 12px}
+.cres{display:flex;flex-wrap:wrap;gap:10px}
+.cchoice{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:9.5rem;border-radius:12px;padding:8px;font-size:.76rem;text-align:left}
+.cchoice .cover{width:100%;height:auto;aspect-ratio:16/10}
 .years{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:14px}
 .ycard{border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
 .yhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
@@ -233,11 +246,11 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
       <div id="cover-prev" hidden></div>
       <div class="form-actions"><button class="primary" id="add-btn" type="submit">Add</button></div>
     </form>
-    <p class="hint">Pick 1 to 3 stars and the year. For the A.G.O.T.Y nominees, use “Add as nominee” on a game in the list below (up to 5 per year). To make a game the Winner, Runner-up or Third place of its year, use its “Result” box. To change a rating later, tap the stars on that game. Start typing a game name to pick it from the game database and add its cover.</p>
+    <p class="hint">Pick ﹖ (bad) or 1 to 3 stars, and the year. For the A.G.O.T.Y nominees, use “Add as nominee” on a game in the list below (up to 5 per year). To make a game the Winner, Runner-up or Third place of its year, use its “Result” box. To change a rating later, tap the stars on that game. Start typing a game name to pick it from the game database and add its cover.</p>
     <details>
       <summary>Paste my whole list</summary>
       <form id="bulk-form">
-        <label for="bulk">One game per line: name, stars (1 to 3) and optionally the year, like “Hades - 3 - 2021” or “Celeste, 2”<textarea id="bulk"></textarea></label>
+        <label for="bulk">One game per line: name, rating (1 to 3, or ? for bad), then optionally the year and winner, runner or third, like “Hades - 3 - 2021” or “Celeste - 2 - 2022 - winner”. Covers are found automatically<textarea id="bulk"></textarea></label>
         <label for="bulk-year" style="max-width:14rem">Year for lines without one<input id="bulk-year" type="number" min="1970" max="2100" step="1"></label>
         <div><button class="primary" id="bulk-btn" type="submit">Import list</button></div>
       </form>
@@ -438,7 +451,7 @@ window.GAMELOG_CONFIG = {
   const hasST = fx && !!window.ScrollTrigger;
   if (hasST) gsap.registerPlugin(ScrollTrigger);
 
-  let games = [], logs = [], isEditor = false, busy = false, armedId = null, armTimer = null, pickedStars = 0, lastSig = null;
+  let games = [], logs = [], isEditor = false, busy = false, armedId = null, armTimer = null, pickedStars = null, lastSig = null;
   let introDone = false, agotyIntro = false, lastIntro = false, tickerSig = '';
   const seenLogs = new Set(), known = new Set(), prevRating = new Map();
   const pending = new Map(), pendTimers = new Map(), localAnimated = new Set(), agotyKnown = new Set(), lastKnown = new Set();
@@ -467,8 +480,8 @@ window.GAMELOG_CONFIG = {
     if (r <= 3) return Math.max(1, Math.min(3, Math.round(r)));
     return Math.max(1, Math.min(3, Math.round(r * 3 / 10)));
   };
-  const starsText = (n) => '★'.repeat(n);
-  const validStars = (n) => Number.isInteger(n) && n >= 1 && n <= 3;
+  const starsText = (n) => n === 0 ? '﹖' : '★'.repeat(n);
+  const validStars = (n) => Number.isInteger(n) && n >= 0 && n <= 3;
   const thisYear = new Date().getFullYear();
   const validYear = (y) => Number.isInteger(y) && y >= 1970 && y <= 2100;
   const toYear = (y) => { y = Number(y); return validYear(y) ? y : 0; };
@@ -508,12 +521,16 @@ window.GAMELOG_CONFIG = {
 
   function setStars(wrap, n, animate, withBurst) {
     const els = [...wrap.querySelectorAll('.star')];
+    const qm = wrap.querySelector('.qm');
+    if (qm) { qm.classList.toggle('on', n === 0); if (qm.tagName === 'BUTTON') qm.setAttribute('aria-checked', String(n === 0)); }
+    wrap.classList.toggle('bad', n === 0);
     els.forEach((s, i) => {
       s.classList.toggle('on', i < n);
       if (s.tagName === 'BUTTON') s.setAttribute('aria-checked', String(i + 1 === n));
     });
-    if (!wrap.classList.contains('editable')) wrap.setAttribute('aria-label', n + (n === 1 ? ' star' : ' stars') + ' out of 3');
+    if (!wrap.classList.contains('editable')) wrap.setAttribute('aria-label', n === 0 ? 'Bad' : n + (n === 1 ? ' star' : ' stars') + ' out of 3');
     if (!animate || !fx) return;
+    if (n === 0 && qm) gsap.fromTo(qm, { scale: .3, rotate: -35 }, { scale: 1, rotate: 0, duration: .6, ease: 'back.out(3)', clearProps: 'transform' });
     els.forEach((s, i) => {
       gsap.killTweensOf(s);
       if (i < n) gsap.fromTo(s, { scale: .2, rotate: -120, opacity: .4 }, { scale: 1, rotate: 0, opacity: 1, duration: .7, delay: i * .1, ease: 'back.out(3)', clearProps: 'transform,opacity' });
@@ -531,8 +548,11 @@ window.GAMELOG_CONFIG = {
     opts = opts || {};
     const editable = !!opts.editable;
     const wrap = h('div', { class: 'stars' + (editable ? ' editable' : '') + (opts.lg ? ' lg' : ''), role: editable ? 'radiogroup' : 'img',
-      'aria-label': editable ? 'Rating, 1 to 3 stars' : value + (value === 1 ? ' star' : ' stars') + ' out of 3' });
+      'aria-label': editable ? 'Rating: bad, or 1 to 3 stars' : (value === 0 ? 'Bad' : value + (value === 1 ? ' star' : ' stars') + ' out of 3') });
     const els = [];
+    const qm = h(editable ? 'button' : 'span', { class: 'qm', text: '﹖' });
+    if (editable) { qm.type = 'button'; qm.setAttribute('role', 'radio'); qm.setAttribute('aria-label', 'Bad'); qm.addEventListener('click', () => opts.onPick(0)); }
+    wrap.append(qm);
     for (let i = 1; i <= 3; i++) {
       const s = h(editable ? 'button' : 'span', { class: 'star' });
       if (editable) {
@@ -760,7 +780,8 @@ window.GAMELOG_CONFIG = {
           h('option', { value: '', text: 'No result' }), h('option', { value: 'winner', text: 'Winner' }), h('option', { value: 'runner', text: 'Runner-up' }), h('option', { value: 'third', text: 'Third place' }));
         rs.value = g.podium || '';
         rs.addEventListener('change', () => setPodium(g, rs.value));
-        li.append(h('div', { class: 'edit' }, h('label', {}, 'Year', yi), h('label', {}, 'Result', rs), ag, del));
+        li.append(h('div', { class: 'edit' }, h('label', {}, 'Year', yi), h('label', {}, 'Result', rs), ag,
+          rawgOn ? h('button', { type: 'button', text: g.cover ? 'Change cover' : 'Add cover', onclick: () => openCoverPicker(g, li) }) : null, del));
       }
       ul.append(li);
     }
@@ -896,7 +917,7 @@ window.GAMELOG_CONFIG = {
   intro();
   setupPointerFx();
 
-  const addPick = starRating(0, { editable: true, lg: true, onPick: (n) => { pickedStars = n; setStars(addPick, n, true); say(''); } });
+  const addPick = starRating(-1, { editable: true, lg: true, onPick: (n) => { pickedStars = n; setStars(addPick, n, true); say(''); } });
   $('g-stars').append(addPick);
   $('g-year').defaultValue = String(thisYear); $('g-year').value = String(thisYear); $('bulk-year').value = String(thisYear);
   $('jump').addEventListener('click', (ev) => {
@@ -931,6 +952,48 @@ window.GAMELOG_CONFIG = {
   const suggBox = $('sugg'), nameIn = $('g-name'), coverPrev = $('cover-prev');
   let pickedCover = '', lastPickedName = '', suggTimer = null, suggSeq = 0, suggItems = [], suggIdx = -1, suggAbort = null;
   const sized = (u, w) => String(u || '').replace('/media/games/', '/media/resize/' + w + '/-/games/');
+
+  const RAWG_IMG = /^https:\/\/media\.rawg\.io\//;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const normName = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  function rawgFetch(term, n) {
+    return fetch('https://api.rawg.io/api/games?key=' + encodeURIComponent(RAWG_KEY) + '&search=' + encodeURIComponent(term) + '&page_size=' + (n || 6))
+      .then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then((d) => ((d && d.results) || []).filter((x) => x && x.name));
+  }
+  async function findCover(name) {
+    try {
+      const items = (await rawgFetch(name, 5)).filter((i) => i.background_image && RAWG_IMG.test(i.background_image));
+      const key = normName(name);
+      const hit = items.find((i) => normName(i.name) === key) || items[0];
+      return hit ? sized(hit.background_image, 420) : '';
+    } catch (e) { return ''; }
+  }
+  function openCoverPicker(g, li) {
+    const old = li.querySelector('.cpick'); if (old) { old.remove(); return; }
+    const inp = h('input', { type: 'search', value: g.name, 'aria-label': 'Search covers for ' + g.name });
+    const res = h('div', { class: 'cres' });
+    const save = (url) => guarded(async () => { await db.doc('games/' + g.id).update({ cover: url, updatedAt: Date.now() }); });
+    const run = () => {
+      res.replaceChildren(h('span', { class: 's-note', text: 'Searching…' }));
+      rawgFetch(inp.value.trim(), 8).then((items) => {
+        res.replaceChildren();
+        const list = items.filter((i) => i.background_image && RAWG_IMG.test(i.background_image));
+        if (!list.length) { res.append(h('span', { class: 's-note', text: 'No covers found. Try another name.' })); return; }
+        list.forEach((it) => {
+          const b = h('button', { type: 'button', class: 'cchoice', title: it.name },
+            h('img', { class: 'cover', src: sized(it.background_image, 200), alt: '' }),
+            h('span', { text: it.name + (it.released ? ' (' + String(it.released).slice(0, 4) + ')' : '') }));
+          b.addEventListener('click', () => save(sized(it.background_image, 420)));
+          res.append(b);
+        });
+      }).catch(() => res.replaceChildren(h('span', { class: 's-note', text: 'Could not reach the game database.' })));
+    };
+    inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); run(); } });
+    const rm = g.cover ? h('button', { type: 'button', class: 'danger', text: 'Remove cover', onclick: () => save('') }) : null;
+    li.append(h('div', { class: 'cpick' }, h('div', { class: 'crow' }, inp, h('button', { type: 'button', text: 'Search', onclick: run }), rm), res));
+    run(); inp.focus();
+  }
   function clearCover() { pickedCover = ''; lastPickedName = ''; coverPrev.hidden = true; coverPrev.replaceChildren(); }
   function closeSugg() { suggBox.hidden = true; suggBox.replaceChildren(); suggItems = []; suggIdx = -1; nameIn.setAttribute('aria-expanded', 'false'); }
   function showCover(url, name) {
@@ -1000,14 +1063,14 @@ window.GAMELOG_CONFIG = {
     ev.preventDefault();
     const name = $('g-name').value.trim(), rating = pickedStars, note = $('g-note').value.trim(), year = parseInt($('g-year').value, 10);
     if (!name) return say('Enter a game name.');
-    if (!validStars(rating)) return say('Pick 1 to 3 stars.');
+    if (rating === null || !validStars(rating)) return say('Pick a rating: ﹖ for bad, or 1 to 3 stars.');
     if (!validYear(year)) return say('Enter a year between 1970 and 2100.');
     if (games.some((g) => String(g.name).toLowerCase() === name.toLowerCase())) return say(name + ' is already in the list. Tap its stars below to change the rating.');
     guarded(async () => {
       const now = Date.now();
       await db.collection('games').add(Object.assign({ name, rating, year, note, addedAt: now, updatedAt: now }, pickedCover ? { cover: pickedCover } : {}));
       await logAdd({ type: 'added', name, rating, year });
-      $('add-form').reset(); clearCover(); closeSugg(); $('g-year').value = String(year); pickedStars = 0; setStars(addPick, 0, false); $('g-name').focus();
+      $('add-form').reset(); clearCover(); closeSugg(); $('g-year').value = String(year); pickedStars = null; setStars(addPick, -1, false); $('g-name').focus();
     });
   });
 
@@ -1018,20 +1081,25 @@ window.GAMELOG_CONFIG = {
     const names = new Set(games.map((g) => String(g.name).toLowerCase()));
     for (const line of $('bulk').value.split('\n')) {
       if (!line.trim()) continue;
-      const m = line.trim().match(/^(.*?)\s*[-–|,:]\s*(★{1,3}|\d)\s*(?:stars?)?(?:\s*[-–|,:]\s*(\d{4}))?$/i);
+      const m = line.trim().match(/^(.*?)\s*[-–|,:]\s*(★{1,3}|[0-3]|[﹖?])\s*(?:stars?)?(?:\s*[-–|,:]\s*(\d{4}))?(?:\s*[-–|,:]\s*(winner|runner|third))?\s*$/i);
       if (!m) { skipped++; continue; }
-      const name = m[1].trim(), rating = m[2].charAt(0) === '★' ? m[2].length : parseInt(m[2], 10), year = m[3] ? parseInt(m[3], 10) : defYear;
+      const name = m[1].trim(), rating = m[2].charAt(0) === '★' ? m[2].length : (m[2] === '?' || m[2] === '﹖') ? 0 : parseInt(m[2], 10), year = m[3] ? parseInt(m[3], 10) : defYear, place = m[4] ? m[4].toLowerCase() : '';
       if (!name || !validStars(rating) || !validYear(year)) { skipped++; continue; }
       if (names.has(name.toLowerCase())) continue;
-      names.add(name.toLowerCase()); rows.push({ name, rating, year });
+      names.add(name.toLowerCase()); rows.push({ name, rating, year, place });
     }
     if (!rows.length) return say('No new games found. Use one per line with 1 to 3 stars, like “Hades - 3”.');
     guarded(async () => {
-      const now = Date.now();
-      for (const r of rows) await db.collection('games').add({ name: r.name, rating: r.rating, year: r.year, note: '', addedAt: now, updatedAt: now });
+      const now = Date.now(); let covers = 0, i = 0;
+      for (const r of rows) {
+        i++;
+        let cover = '';
+        if (rawgOn) { say('Adding game ' + i + ' of ' + rows.length + ' and finding its cover…'); cover = await findCover(r.name); if (cover) covers++; await sleep(120); }
+        await db.collection('games').add(Object.assign({ name: r.name, rating: r.rating, year: r.year, note: '', addedAt: now + i, updatedAt: now + i }, cover ? { cover } : {}, r.place ? { podium: r.place } : {}));
+      }
       await logAdd({ type: 'import', count: rows.length });
       $('bulk').value = '';
-      say('Imported ' + rows.length + (rows.length === 1 ? ' game' : ' games') + (skipped ? ' (' + skipped + ' lines skipped, ratings must be 1 to 3).' : '.'));
+      say('Imported ' + rows.length + (rows.length === 1 ? ' game' : ' games') + (rawgOn ? ', covers found for ' + covers + '' : '') + (skipped ? ' (' + skipped + ' lines skipped, check their ratings).' : '.'));
       $('msg').style.color = 'var(--good)'; setTimeout(() => { $('msg').style.color = ''; }, 5000);
     });
   });
