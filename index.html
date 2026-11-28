@@ -1,0 +1,1051 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>Game Log</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one dark, mist-lit page with floating particles. Big headline, ticker of games, three live stats, then the ranked list beside a live change feed; stacks on phones. Ratings are 1 to 3 stars. Single dark look by choice. All motion is gated by prefers-reduced-motion. */
+:root{
+  --bg:#050b08; --bg2:#0d1b14; --fg:#eef5ef; --muted:#9bb0a3; --dim:#6b8174;
+  --accent:#7ee0b5; --accent-2:#d9f27a; --line:rgba(238,245,239,.14); --glass:rgba(10,22,16,.55); --field:rgba(238,245,239,.06);
+  --good:#7ee0b5; --bad:#ff8a7a; --gold:#e8c46a; --star-off:rgba(238,245,239,.3);
+  --font-d:'Space Grotesk',system-ui,sans-serif; --font-b:'Inter',system-ui,sans-serif; --font-m:'JetBrains Mono',ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-b);font-size:15px;line-height:1.55;position:relative;overflow-x:hidden;
+  padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(60rem 30rem at 15% -5%,rgba(126,224,181,.22),transparent 70%),
+    radial-gradient(50rem 28rem at 95% 8%,rgba(217,242,122,.10),transparent 70%),
+    radial-gradient(70rem 40rem at 50% 115%,rgba(126,224,181,.14),transparent 70%)}
+#fx{position:fixed;inset:0;z-index:0;pointer-events:none}
+.progress{position:fixed;z-index:30;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;transform:scaleX(0);transform-origin:0 50%;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.wrap{position:relative;z-index:1;max-width:70rem;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--font-d);margin:0;text-wrap:balance}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-d);font-weight:700;font-size:1.1rem;letter-spacing:-.02em}
+.brand i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 30% 30%,var(--fg),var(--accent) 60%,transparent 72%);box-shadow:0 0 20px rgba(126,224,181,.6)}
+.glass{position:relative;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .4s;
+  background:radial-gradient(320px circle at var(--mx,50%) var(--my,0%),rgba(126,224,181,.14),transparent 65%)}
+.glass:hover::after{opacity:1}
+.live{display:inline-flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;font-family:var(--font-m);font-size:.74rem;color:var(--muted)}
+.dot{position:relative;width:8px;height:8px;border-radius:50%;color:var(--good);background:currentColor;box-shadow:0 0 10px currentColor}
+.live[data-state="wait"] .dot{color:var(--gold)}
+.live[data-state="off"] .dot{color:var(--bad)}
+.hero{padding:clamp(28px,7vw,72px) 0 6px;display:flex;flex-direction:column;gap:18px}
+.eyebrow{font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(2.8rem,9.5vw,6.6rem);line-height:.95;letter-spacing:-.045em;font-weight:700}
+.ln{display:block;overflow:hidden;padding-bottom:.12em;margin-bottom:-.12em}
+.w{display:inline-block}
+.accent .w{background:linear-gradient(100deg,var(--fg) 0%,var(--accent) 35%,var(--accent-2) 60%,var(--fg) 100%);background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.06em}
+.lede{margin:0;max-width:34rem;color:var(--muted);font-size:1.05rem}
+.ticker{overflow:hidden;border-radius:999px;padding:13px 0}
+.ticker ul{display:flex;gap:34px;width:max-content;padding-left:34px}
+.ticker li{display:flex;align-items:baseline;gap:10px;white-space:nowrap;font-family:var(--font-d);font-size:1.05rem}
+.ticker li b{font-weight:600}
+.ticker li span{font-size:.85rem;color:var(--gold);letter-spacing:.1em}
+.ticker li::after{content:"◆";margin-left:24px;font-size:.55rem;color:var(--dim);align-self:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:12px}
+.stat{border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.big{font-family:var(--font-d);font-weight:700;font-size:clamp(2rem,4.5vw,3rem);letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.lbl{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.panel{border-radius:24px;padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:16px;min-width:0}
+.owner{border-color:rgba(126,224,181,.45)}
+h2{font-size:.74rem;text-transform:uppercase;letter-spacing:.16em;color:var(--dim);font-weight:700}
+form{display:flex;flex-wrap:wrap;gap:10px}
+label{display:flex;flex-direction:column;gap:5px;font-size:.74rem;letter-spacing:.04em;color:var(--muted);min-width:0}
+input,select,textarea,button{font:inherit;color:var(--fg)}
+input,select,textarea{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:0;width:100%;transition:border-color .3s,box-shadow .3s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(126,224,181,.18)}
+select option{background:var(--bg2);color:var(--fg)}
+textarea{min-height:7rem;resize:vertical;font-family:var(--font-m);font-size:.82rem}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.f-name{flex:1 1 12rem}.f-note{flex:2 1 14rem}
+.f-rate{flex:0 0 auto;display:flex;flex-direction:column;gap:5px}
+.lblx{font-size:.74rem;letter-spacing:.04em;color:var(--muted)}
+.hint{margin:0;font-size:.8rem;color:var(--dim)}
+button{cursor:pointer;border-radius:999px;border:1px solid var(--line);background:var(--field);padding:10px 20px;font-weight:500;transition:background .3s,border-color .3s}
+button:hover:not(:disabled){border-color:var(--accent)}
+button.primary{background:var(--fg);border-color:var(--fg);color:var(--bg);box-shadow:0 10px 36px -12px rgba(126,224,181,.8)}
+button.danger{color:var(--bad)}
+button.danger.armed{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+button:disabled{opacity:.5;cursor:default}
+.form-actions{display:flex;align-items:flex-end}
+.msg{margin:0;font-size:.85rem;color:var(--bad);min-height:1.2em}
+summary{cursor:pointer;font-size:.85rem;color:var(--accent);font-weight:500}
+details form{margin-top:12px;flex-direction:column}
+.controls{display:flex;flex-wrap:wrap;gap:10px}
+.controls .f-search{flex:1 1 12rem}.controls .f-sort{flex:0 0 11rem}
+ul{list-style:none;margin:0;padding:0}
+
+/* stars */
+.stars{position:relative;display:inline-flex;gap:3px;align-items:center}
+.star{display:inline-flex;width:1.35rem;height:1.35rem;padding:0;border:0;background:none;border-radius:6px;color:var(--star-off);cursor:default;transition:color .25s,filter .25s}
+.star svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;transition:fill .25s}
+.star.on{color:var(--gold);filter:drop-shadow(0 0 6px rgba(232,196,106,.55))}
+.star.on svg{fill:currentColor}
+.stars.lg{gap:6px}
+.stars.lg .star{width:2.4rem;height:2.4rem}
+.stars.editable .star{cursor:pointer}
+.stars.editable .star.hov:not(.on){color:var(--gold);opacity:.65}
+.stars.editable .star:active{transform:scale(.88)}
+.spark{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;pointer-events:none;opacity:0}
+.ring{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid var(--gold);pointer-events:none;opacity:0}
+
+.games{display:flex;flex-direction:column}
+.game{display:grid;grid-template-columns:5rem minmax(0,1fr);gap:4px 16px;padding:16px 8px;margin:0 -8px;border-top:1px solid var(--line);border-radius:12px;align-items:center;transition:background .35s}
+.game:first-child{border-top:0}
+.game:hover{background:rgba(126,224,181,.06)}
+.score{justify-self:start}
+.gname{font-weight:600;font-size:1.02rem;overflow-wrap:anywhere;transition:color .3s}
+.game:hover .gname{color:var(--accent)}
+.note{color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.edit{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.edit button{padding:6px 14px;font-size:.82rem}
+.edit input{width:5.6rem;padding:6px 10px}
+.edit label{flex-direction:row;align-items:center;gap:8px}
+.yr{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-family:var(--font-m);font-size:.7rem;font-weight:500;color:var(--muted);vertical-align:middle}
+.yr.none{border-style:dashed;color:var(--dim)}
+.yr.gold{border-color:var(--gold);color:var(--gold)}
+.agbtn.in{border-color:var(--gold);color:var(--gold)}
+.f-year{flex:0 0 6.5rem}
+.jump{align-self:flex-start;display:inline-flex;gap:8px;align-items:center;padding:9px 18px;border-radius:999px;border:1px solid var(--line);background:var(--field);color:var(--fg);text-decoration:none;font-size:.85rem;font-weight:500;transition:border-color .3s}
+.jump:hover{border-color:var(--accent)}
+.empty{color:var(--muted);padding:24px 0;text-align:center}
+/* A.G.O.T.Y: one card per year with that year's best five */
+.agoty-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding-top:8px}
+.star-wrap{position:relative;display:grid;place-items:center;min-height:clamp(6rem,20vw,11rem);padding:0 2rem}
+.agoty-star{font-size:clamp(5rem,18vw,10rem);line-height:1;filter:drop-shadow(0 0 28px rgba(232,196,106,.55));user-select:none}
+.agoty-title{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;margin:0;font-family:var(--font-d);font-weight:700;font-size:clamp(2rem,6.4vw,3.8rem);letter-spacing:.04em;line-height:1.05;text-transform:none;color:var(--gold)}
+.ch{display:inline-block;margin:0 .025em;background:linear-gradient(100deg,#c98a12 0%,#ffd23f 22%,#fff6c2 38%,#ffd23f 52%,#f0a30a 78%,#c98a12 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(232,196,106,.35))}
+.ch.sp{width:.3em}
+.last-title{margin:0;font-family:var(--font-d);font-weight:700;font-size:clamp(1.7rem,5vw,3rem);letter-spacing:.03em;line-height:1.05;text-transform:none;background:linear-gradient(100deg,#c98a12 0%,#ffd23f 25%,#fff6c2 40%,#ffd23f 55%,#f0a30a 80%,#c98a12 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.trophy{font-size:clamp(3rem,10vw,5rem);line-height:1;filter:drop-shadow(0 0 22px rgba(232,196,106,.5));user-select:none}
+.pcard{border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.slots{display:flex;flex-direction:column;gap:6px}
+.slot{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 8px;margin:0 -8px;border-radius:12px;transition:background .3s}
+.slot:hover{background:rgba(232,196,106,.07)}
+.medal{font-size:1.5rem;line-height:1;text-align:center}
+.plabel{display:block;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.pname{display:block;font-weight:600;overflow-wrap:anywhere}
+.slot.s-winner .pname{font-weight:700;font-size:1.12rem;color:var(--gold)}
+.slot.vacant .pname{color:var(--dim);font-weight:400;font-style:italic}
+.edit select{width:auto;padding:6px 10px}
+.years{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:14px}
+.ycard{border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.yhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.ynum{font-family:var(--font-d);font-weight:700;font-size:2.4rem;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.ycount{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ranks{display:flex;flex-direction:column;gap:2px}
+.rank{display:grid;grid-template-columns:1.7rem minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 6px;margin:0 -6px;border-radius:10px;transition:background .3s}
+.rank:hover{background:rgba(126,224,181,.07)}
+.rn{display:inline-grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;border:1px solid var(--line);font-family:var(--font-m);font-size:.75rem;color:var(--muted)}
+.rank.r1 .rn{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:700;box-shadow:0 0 14px rgba(232,196,106,.6)}
+.rname{overflow-wrap:anywhere;font-weight:500}
+.rank.r1 .rname{font-weight:700}
+.rstars{color:var(--gold);letter-spacing:.1em;font-size:.82rem;white-space:nowrap}
+.ycard.ed .rank{grid-template-columns:1.7rem minmax(0,1fr) auto auto}
+.mvs{display:inline-flex;gap:4px}
+.mv{padding:2px 7px;font-size:.62rem;border-radius:6px}
+footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px}
+.toast{position:fixed;z-index:40;left:50%;translate:-50% 0;bottom:calc(20px + env(safe-area-inset-bottom,0px));max-width:min(26rem,calc(100% - 32px));
+  background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:999px;font-size:.9rem;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+@media (prefers-reduced-motion:no-preference){
+  body::before{animation:drift 26s ease-in-out infinite alternate}
+  @keyframes drift{to{transform:translate3d(-2%,1.5%,0) scale(1.06)}}
+  .accent .w{animation:shimmer 7s linear infinite}
+  @keyframes shimmer{to{background-position:-220% 0}}
+  .dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid currentColor;animation:ping 2s ease-out infinite}
+  @keyframes ping{from{transform:scale(.5);opacity:.9}to{transform:scale(2.2);opacity:0}}
+  .ticker ul{animation:tick var(--dur,40s) linear infinite}
+  .ticker:hover ul{animation-play-state:paused}
+  @keyframes tick{to{transform:translateX(-50%)}}
+  .agoty-star{animation:starglow 3s ease-in-out infinite alternate}
+  @keyframes starglow{to{filter:drop-shadow(0 0 54px rgba(232,196,106,.9))}}
+  .ch{animation:shine 6s linear infinite;animation-delay:calc(var(--i) * -.4s)}
+  .last-title{animation:shine 7s linear infinite}
+  @keyframes shine{to{background-position:-300% 0}}
+  .trophy{animation:bob 3.4s ease-in-out infinite alternate}
+  @keyframes bob{to{transform:translateY(-8px) rotate(4deg)}}
+}
+@media (prefers-reduced-motion:reduce){.ticker{overflow-x:auto}}
+</style>
+
+</head><body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><i></i>Game Log</div>
+    <span class="live glass" id="live" data-state="wait"><span class="dot"></span><span id="live-text">Connecting</span></span>
+  </div>
+
+  <section class="hero">
+    <p class="eyebrow">Everything I've played</p>
+    <h1><span class="ln"><span class="w">Every game,</span></span><span class="ln accent"><span class="w">rated.</span></span></h1>
+    <p class="lede" id="lede">Watch this page. When I add, remove or rerate a game, it shows up here as it happens.</p>
+    <a class="jump" id="jump" href="#agoty">See the A.G.O.T.Y list ↓</a>
+  </section>
+
+  <div class="ticker glass" id="ticker-wrap" hidden aria-label="Games and ratings"><ul id="ticker"></ul></div>
+
+  <section class="stats" aria-label="Totals">
+    <div class="stat glass"><div class="big" id="s-count">–</div><div class="lbl">Games played</div></div>
+    <div class="stat glass"><div class="big" id="s-avg">–</div><div class="lbl">Average stars</div></div>
+    <div class="stat glass"><div class="big" id="s-top">–</div><div class="lbl">Top rated</div></div>
+  </section>
+
+  <section class="panel glass owner" id="owner" hidden aria-label="Edit the list">
+    <h2>Add a game</h2>
+    <form id="add-form">
+      <label class="f-name" for="g-name">Game<input id="g-name" autocomplete="off" required></label>
+      <label class="f-year" for="g-year">Year<input id="g-year" type="number" min="1970" max="2100" step="1" required></label>
+      <div class="f-rate"><span class="lblx" id="g-stars-l">Rating</span><div id="g-stars" aria-labelledby="g-stars-l"></div></div>
+      <label class="f-note" for="g-note">Note (optional)<input id="g-note" autocomplete="off"></label>
+      <div class="form-actions"><button class="primary" id="add-btn" type="submit">Add</button></div>
+    </form>
+    <p class="hint">Pick 1 to 3 stars and the year. For the A.G.O.T.Y nominees, use “Add as nominee” on a game in the list below (up to 5 per year). To make a game the Winner, Runner-up or Third place of its year, use its “Result” box. To change a rating later, tap the stars on that game.</p>
+    <details>
+      <summary>Paste my whole list</summary>
+      <form id="bulk-form">
+        <label for="bulk">One game per line: name, stars (1 to 3) and optionally the year, like “Hades - 3 - 2021” or “Celeste, 2”<textarea id="bulk"></textarea></label>
+        <label for="bulk-year" style="max-width:14rem">Year for lines without one<input id="bulk-year" type="number" min="1970" max="2100" step="1"></label>
+        <div><button class="primary" id="bulk-btn" type="submit">Import list</button></div>
+      </form>
+    </details>
+    <p class="msg" id="msg" role="status"></p>
+  </section>
+
+  <div class="grid">
+    <section class="panel glass" aria-label="Games played">
+      <h2>Played</h2>
+      <div class="controls">
+        <label class="f-search" for="q">Search<input id="q" type="search" autocomplete="off"></label>
+        <label class="f-sort" for="sort">Sort by
+          <select id="sort">
+            <option value="rating">Most stars</option>
+            <option value="recent">Recently added</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </label>
+      </div>
+      <ul class="games" id="games"></ul>
+    </section>
+
+  </div>
+
+  <section class="panel glass" id="agoty" aria-label="A.G.O.T.Y">
+    <div class="agoty-head">
+      <div class="star-wrap"><div class="agoty-star" id="agoty-star" aria-hidden="true">🌟</div></div>
+      <h2 class="agoty-title" id="agoty-title"></h2>
+      <p class="hint">My 5 nominees for each year</p>
+    </div>
+    <p class="empty" id="agoty-empty">No nominees yet.</p>
+    <div class="years" id="years"></div>
+  </section>
+
+  <section class="panel glass" id="last" aria-label="Last A.G.O.T.Ys">
+    <div class="agoty-head">
+      <div class="trophy" id="trophy" aria-hidden="true">🏆</div>
+      <h2 class="last-title">Last A.G.O.T.Ys</h2>
+      <p class="hint">The winner, runner-up and third place of each year</p>
+    </div>
+    <p class="empty" id="last-empty">No results yet.</p>
+    <div class="years" id="last-years"></div>
+  </section>
+
+  <footer><span>Game Log</span><span>Updates live, no refresh needed</span></footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== SETUP: paste your Firebase details here (see the steps in the chat). Leave as is to run in local-only mode. ===== */
+window.GAMELOG_CONFIG = {
+  ownerEmail: 'am01005555425@gmail.com',
+  firebase: {
+    apiKey: 'AIzaSyCeQs1LJeK5MW1fkULJFmTJ7t_EUZdms1I',
+    authDomain: 'games-logs.firebaseapp.com',
+    projectId: 'games-logs',
+    appId: '1:203205160510:web:2ace18264b05d8bb502b6f'
+  }
+};
+</script>
+<script>
+/* Live mode: Firestore keeps the list online so every viewer sees edits as they happen. Only the owner email can edit. */
+(function () {
+  var C = window.GAMELOG_CONFIG || {}, fbc = C.firebase || {};
+  if (!window.firebase || !fbc.apiKey || /PASTE/.test(fbc.apiKey)) return;
+  var db, auth;
+  try { firebase.initializeApp(fbc); db = firebase.firestore(); auth = firebase.auth(); } catch (e) { return; }
+  var owner = String(C.ownerEmail || '').toLowerCase();
+  var ready = new Promise(function (res) { var off = auth.onAuthStateChanged(function (u) { off(); res(u); }); });
+  window.claude = { use: function (name) {
+    if (name === 'db') return Promise.resolve(db);
+    if (name === 'user') return ready.then(function (u) {
+      return { canEdit: function () { return Promise.resolve(!!u && !!owner && String(u.email || '').toLowerCase() === owner); } };
+    });
+    return Promise.resolve(null);
+  } };
+  ready.then(function (u) {
+    var f = document.querySelector('footer'); if (!f) return;
+    var b = document.createElement('button'); b.type = 'button';
+    b.style.cssText = 'padding:4px 12px;font-size:.78rem;background:none;color:inherit;border-radius:999px;border:1px solid rgba(238,245,239,.14);cursor:pointer';
+    if (u) {
+      b.textContent = 'Sign out' + (u.email ? ' (' + u.email + ')' : '');
+      b.onclick = function () { auth.signOut().then(function () { location.reload(); }); };
+    } else {
+      b.textContent = 'Owner sign-in';
+      b.onclick = function () { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(function () { location.reload(); }).catch(function () {}); };
+    }
+    f.appendChild(b);
+  });
+})();
+</script>
+<script>
+/* Standalone mode: when the page is not inside claude.ai, a small local database (saved in this browser) stands in for the live one. */
+(function () {
+  if (window.claude) return;
+  var KEY = 'gamelog:data:v1', store = {};
+  try { store = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { store = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+  var listeners = [], n = 0;
+  function uid() { return Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6); }
+  function docsFor(col, order, lim) {
+    var arr = Object.keys(store[col] || {}).map(function (id) { var d = store[col][id]; return { id: id, data: function () { return Object.assign({}, d); } }; });
+    if (order) arr.sort(function (a, b) {
+      var x = a.data()[order.f], y = b.data()[order.f], s = x > y ? 1 : x < y ? -1 : 0;
+      return order.dir === 'desc' ? -s : s;
+    });
+    return lim ? arr.slice(0, lim) : arr;
+  }
+  function fire(l) {
+    var docs = docsFor(l.col, l.order, l.lim), seen = l.ids;
+    var changes = docs.filter(function (d) { return !seen.has(d.id); }).map(function (d) { return { type: 'added', doc: d }; });
+    l.ids = new Set(docs.map(function (d) { return d.id; }));
+    l.cb({ docs: docs, docChanges: function () { return changes; }, metadata: { fromCache: false } });
+  }
+  function notify() { listeners.forEach(fire); }
+  function query(col, order, lim) {
+    return {
+      orderBy: function (f, dir) { return query(col, { f: f, dir: dir || 'asc' }, lim); },
+      limit: function (k) { return query(col, order, k); },
+      onSnapshot: function (cb) {
+        var l = { col: col, order: order, lim: lim, cb: cb, ids: new Set() };
+        listeners.push(l); setTimeout(function () { fire(l); }, 0);
+        return function () { listeners = listeners.filter(function (x) { return x !== l; }); };
+      }
+    };
+  }
+  var db = {
+    collection: function (col) {
+      var q = query(col);
+      q.add = function (data) {
+        store[col] = store[col] || {}; var id = uid(); store[col][id] = data;
+        if (col === 'log') { var ids = Object.keys(store.log).sort(function (a, b) { return store.log[b].ts - store.log[a].ts; }); ids.slice(100).forEach(function (k) { delete store.log[k]; }); }
+        save(); notify(); return Promise.resolve({ id: id });
+      };
+      return q;
+    },
+    doc: function (path) {
+      var p = path.split('/'), col = p[0], id = p[1];
+      return {
+        update: function (patch) { if (store[col] && store[col][id]) { Object.assign(store[col][id], patch); save(); notify(); } return Promise.resolve(); },
+        set: function (data) { store[col] = store[col] || {}; store[col][id] = data; save(); notify(); return Promise.resolve(); },
+        delete: function () { if (store[col]) { delete store[col][id]; save(); notify(); } return Promise.resolve(); }
+      };
+    }
+  };
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY) return;
+    try { store = JSON.parse(e.newValue || '{}') || {}; } catch (x) { store = {}; }
+    notify();
+  });
+  window.claude = { use: function (name) {
+    if (name === 'db') return Promise.resolve(db);
+    if (name === 'user') return Promise.resolve({ canEdit: function () { return Promise.resolve(true); } });
+    return Promise.resolve(null);
+  } };
+
+  /* backup tools for the owner panel */
+  var owner = document.getElementById('owner');
+  if (owner) {
+    var bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center';
+    var exp = document.createElement('button'); exp.type = 'button'; exp.textContent = 'Export backup';
+    var imp = document.createElement('button'); imp.type = 'button'; imp.textContent = 'Import backup';
+    var file = document.createElement('input'); file.type = 'file'; file.accept = 'application/json,.json'; file.hidden = true; file.style.width = 'auto';
+    var note = document.createElement('span'); note.className = 'hint'; note.textContent = 'Your list is saved in this browser only.';
+    exp.onclick = function () {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }));
+      a.download = 'game-log-backup.json'; document.body.appendChild(a); a.click(); a.remove();
+    };
+    imp.onclick = function () { file.click(); };
+    file.onchange = function () {
+      var f = file.files[0]; if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        try { var d = JSON.parse(r.result); if (d && typeof d === 'object' && d.games) { store = d; save(); notify(); note.textContent = 'Backup imported.'; } else note.textContent = 'That file is not a Game Log backup.'; }
+        catch (e) { note.textContent = 'That file is not a Game Log backup.'; }
+      };
+      r.readAsText(f); file.value = '';
+    };
+    bar.append(exp, imp, file, note); owner.appendChild(bar);
+  }
+})();
+</script>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const loadTs = Date.now();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fx = !!window.gsap && !reduce;
+  const hasST = fx && !!window.ScrollTrigger;
+  if (hasST) gsap.registerPlugin(ScrollTrigger);
+
+  let games = [], logs = [], isEditor = false, busy = false, armedId = null, armTimer = null, pickedStars = 0, lastSig = null;
+  let introDone = false, agotyIntro = false, lastIntro = false, tickerSig = '';
+  const seenLogs = new Set(), known = new Set(), prevRating = new Map();
+  const pending = new Map(), pendTimers = new Map(), localAnimated = new Set(), agotyKnown = new Set(), lastKnown = new Set();
+
+  const h = (tag, props, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v);
+    }
+    for (const kid of kids) if (kid != null) n.append(kid);
+    return n;
+  };
+  /* Ratings are 1 to 3 stars. Older 0-10 ratings are mapped onto the 3-star scale. */
+  const toStars = (r) => {
+    r = Number(r);
+    if (!Number.isFinite(r) || r <= 0) return 0;
+    if (r <= 3) return Math.max(1, Math.min(3, Math.round(r)));
+    return Math.max(1, Math.min(3, Math.round(r * 3 / 10)));
+  };
+  const starsText = (n) => '★'.repeat(n);
+  const validStars = (n) => Number.isInteger(n) && n >= 1 && n <= 3;
+  const thisYear = new Date().getFullYear();
+  const validYear = (y) => Number.isInteger(y) && y >= 1970 && y <= 2100;
+  const toYear = (y) => { y = Number(y); return validYear(y) ? y : 0; };
+  const LAST_YEARS = [2024, 2025];
+  const PLACES = ['winner', 'runner', 'third'];
+  const PLACE_LABEL = { winner: 'Winner', runner: 'Runner-up', third: 'Third place' };
+  const PLACE_MEDAL = { winner: '🌟', runner: '💫', third: '✨' };
+  const byPos = (a, b) => (a.agotyPos - b.agotyPos) || ((a.addedAt || 0) - (b.addedAt || 0));
+  const setLive = (state, text) => { $('live').dataset.state = state; $('live-text').textContent = text; };
+  const say = (t) => { $('msg').textContent = t || ''; };
+
+  /* ---------- stars ---------- */
+  const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.6 6.1 20.8l1.2-6.5L2.5 9.7l6.6-.9z"/></svg>';
+
+  function burst(wrap, target, n) {
+    if (!fx || !target) return;
+    const wr = wrap.getBoundingClientRect(), tr = target.getBoundingClientRect();
+    const cx = tr.left - wr.left + tr.width / 2, cy = tr.top - wr.top + tr.height / 2;
+    const count = 6 + n * 4, delay = (n - 1) * .1 + .15;
+    for (let i = 0; i < count; i++) {
+      const sp = h('i', { class: 'spark' });
+      sp.style.left = cx + 'px'; sp.style.top = cy + 'px';
+      sp.style.background = i % 2 ? '#d9f27a' : '#e8c46a';
+      wrap.append(sp);
+      const a = (i / count) * Math.PI * 2 + Math.random() * .4, d = (n === 3 ? 46 : 30) + Math.random() * 24;
+      gsap.fromTo(sp, { x: 0, y: 0, scale: 1, opacity: 1 },
+        { x: Math.cos(a) * d, y: Math.sin(a) * d, scale: 0, opacity: 0, duration: .7 + Math.random() * .4, delay, ease: 'power2.out', immediateRender: false, onComplete: () => sp.remove() });
+    }
+    if (n === 3) {
+      const ring = h('i', { class: 'ring' });
+      ring.style.left = cx + 'px'; ring.style.top = cy + 'px';
+      wrap.append(ring);
+      gsap.fromTo(ring, { scale: .2, opacity: .9 }, { scale: 3.4, opacity: 0, duration: .9, delay, ease: 'power2.out', immediateRender: false, onComplete: () => ring.remove() });
+      gsap.fromTo(wrap, { scale: 1 }, { scale: 1.08, duration: .18, delay, yoyo: true, repeat: 1, ease: 'power1.inOut', immediateRender: false, clearProps: 'transform' });
+    }
+  }
+
+  function setStars(wrap, n, animate, withBurst) {
+    const els = [...wrap.querySelectorAll('.star')];
+    els.forEach((s, i) => {
+      s.classList.toggle('on', i < n);
+      if (s.tagName === 'BUTTON') s.setAttribute('aria-checked', String(i + 1 === n));
+    });
+    if (!wrap.classList.contains('editable')) wrap.setAttribute('aria-label', n + (n === 1 ? ' star' : ' stars') + ' out of 3');
+    if (!animate || !fx) return;
+    els.forEach((s, i) => {
+      gsap.killTweensOf(s);
+      if (i < n) gsap.fromTo(s, { scale: .2, rotate: -120, opacity: .4 }, { scale: 1, rotate: 0, opacity: 1, duration: .7, delay: i * .1, ease: 'back.out(3)', clearProps: 'transform,opacity' });
+      else gsap.fromTo(s, { scale: 1.18 }, { scale: 1, duration: .4, ease: 'power2.out', clearProps: 'transform' });
+    });
+    if (n > 0 && withBurst !== false) burst(wrap, els[n - 1], n);
+  }
+
+  function popStars(wrap) {
+    if (!fx) return;
+    gsap.from(wrap.querySelectorAll('.star.on'), { scale: 0, rotate: -90, opacity: 0, duration: .6, stagger: .1, delay: .3, ease: 'back.out(3)', clearProps: 'transform,opacity' });
+  }
+
+  function starRating(value, opts) {
+    opts = opts || {};
+    const editable = !!opts.editable;
+    const wrap = h('div', { class: 'stars' + (editable ? ' editable' : '') + (opts.lg ? ' lg' : ''), role: editable ? 'radiogroup' : 'img',
+      'aria-label': editable ? 'Rating, 1 to 3 stars' : value + (value === 1 ? ' star' : ' stars') + ' out of 3' });
+    const els = [];
+    for (let i = 1; i <= 3; i++) {
+      const s = h(editable ? 'button' : 'span', { class: 'star' });
+      if (editable) {
+        s.type = 'button'; s.setAttribute('role', 'radio'); s.setAttribute('aria-label', i + (i === 1 ? ' star' : ' stars'));
+        s.addEventListener('click', () => opts.onPick(i));
+        s.addEventListener('pointerenter', () => els.forEach((e, j) => e.classList.toggle('hov', j < i)));
+      }
+      s.innerHTML = STAR_SVG;
+      els.push(s); wrap.append(s);
+    }
+    wrap.addEventListener('pointerleave', () => els.forEach((e) => e.classList.remove('hov')));
+    setStars(wrap, value, false);
+    return wrap;
+  }
+
+  /* ---------- motion helpers ---------- */
+  const tweenNum = (el, to, dec, dur) => {
+    const from = Number(el.dataset.v || 0);
+    el.dataset.v = String(to);
+    if (!fx) { el.textContent = to.toFixed(dec); return; }
+    const o = { v: from };
+    gsap.to(o, { v: to, duration: dur || 1.1, ease: 'power3.out', onUpdate: () => { el.textContent = o.v.toFixed(dec); } });
+  };
+
+  function startFireflies() {
+    const c = $('fx'); if (!c || reduce) return;
+    const ctx = c.getContext('2d'); if (!ctx) return;
+    let w = 0, hgt = 0; const P = [];
+    const resize = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = window.innerWidth; hgt = window.innerHeight;
+      c.width = w * dpr; c.height = hgt * dpr; c.style.width = w + 'px'; c.style.height = hgt + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize(); window.addEventListener('resize', resize);
+    const n = Math.round(Math.min(60, (w * hgt) / 22000));
+    for (let i = 0; i < n; i++) P.push({ x: Math.random() * w, y: Math.random() * hgt, r: .6 + Math.random() * 1.8,
+      vx: (Math.random() - .5) * .15, vy: -.08 - Math.random() * .25, ph: Math.random() * 6.28, sp: .4 + Math.random() });
+    let t = 0;
+    const loop = () => {
+      if (!document.hidden) {
+        ctx.clearRect(0, 0, w, hgt); t += .016;
+        for (const p of P) {
+          p.x += p.vx + Math.sin(t * p.sp + p.ph) * .2; p.y += p.vy;
+          if (p.y < -10) { p.y = hgt + 10; p.x = Math.random() * w; }
+          if (p.x < -10) p.x = w + 10; if (p.x > w + 10) p.x = -10;
+          const a = .15 + .5 * Math.pow(Math.sin(t * p.sp * 1.5 + p.ph), 2);
+          ctx.beginPath(); ctx.fillStyle = 'rgba(126,224,181,' + a.toFixed(3) + ')';
+          ctx.shadowColor = 'rgba(126,224,181,.9)'; ctx.shadowBlur = 10;
+          ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+        }
+      }
+      requestAnimationFrame(loop);
+    };
+    loop();
+  }
+
+  function intro() {
+    if (!fx) return;
+    gsap.timeline({ defaults: { ease: 'expo.out' } })
+      .from('.brand', { y: -24, opacity: 0, duration: .9 })
+      .from('.live', { y: -24, opacity: 0, duration: .9 }, '<.1')
+      .from('.eyebrow', { y: 20, opacity: 0, letterSpacing: '.6em', duration: 1.1 }, '<.1')
+      .from('h1 .w', { yPercent: 115, rotate: 4, duration: 1.3, stagger: .14 }, '<.1')
+      .from('.lede', { y: 24, opacity: 0, duration: 1 }, '-=.8')
+      .from('.stat', { y: 44, opacity: 0, scale: .94, duration: 1, stagger: .1 }, '-=.7');
+  }
+
+  let agotyPlaying = false;
+  function burstStar(wrap) {
+    const colors = ['#e8c46a', '#d9f27a', '#ffffff', '#7ee0b5'];
+    for (let i = 0; i < 34; i++) {
+      const sp = h('i', { class: 'spark' });
+      sp.style.left = '50%'; sp.style.top = '50%'; sp.style.background = colors[i % colors.length];
+      if (i % 3 === 0) { sp.style.width = '10px'; sp.style.height = '10px'; sp.style.margin = '-5px 0 0 -5px'; }
+      wrap.append(sp);
+      const a = (i / 34) * Math.PI * 2 + Math.random() * .3, d = 110 + Math.random() * 130;
+      gsap.fromTo(sp, { x: 0, y: 0, scale: 1, opacity: 1 }, { x: Math.cos(a) * d, y: Math.sin(a) * d, scale: 0, opacity: 0, duration: 1 + Math.random() * .7, ease: 'power3.out', immediateRender: false, onComplete: () => sp.remove() });
+    }
+    [0, .18, .36].forEach((dl) => {
+      const ring = h('i', { class: 'ring' }); ring.style.left = '50%'; ring.style.top = '50%'; wrap.append(ring);
+      gsap.fromTo(ring, { scale: .3, opacity: .9 }, { scale: 9, opacity: 0, duration: 1.3, delay: dl, ease: 'power2.out', immediateRender: false, onComplete: () => ring.remove() });
+    });
+  }
+  function playAgotyEntrance() {
+    if (!fx || agotyPlaying) return;
+    const star = $('agoty-star'), title = $('agoty-title'), hint = document.querySelector('.agoty-head .hint');
+    if (!star || !title || !hint) return;
+    agotyPlaying = true;
+    const chars = [...title.querySelectorAll('.ch')];
+    gsap.killTweensOf([star, title, hint, ...chars]);
+    const tl = gsap.timeline({ onComplete: () => {
+      agotyPlaying = false;
+      gsap.to(star, { y: -12, rotate: 7, duration: 2.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    } });
+    tl.fromTo(star, { scale: 0, rotate: -540, y: 120, opacity: 0 }, { scale: 1, rotate: 0, y: 0, opacity: 1, duration: 1.5, ease: 'elastic.out(1,.55)' })
+      .add(() => burstStar(star.parentElement), .45)
+      .fromTo(chars, { opacity: 0, y: 34, scale: .6 }, { opacity: 1, y: 0, scale: 1, duration: 1.3, stagger: .17, ease: 'power3.out', clearProps: 'transform,opacity' }, .8)
+      .fromTo(hint, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .8, ease: 'expo.out' }, 2.6)
+      .fromTo('#agoty', { boxShadow: '0 0 0 rgba(232,196,106,0)' }, { boxShadow: '0 0 90px rgba(232,196,106,.28)', duration: .6, yoyo: true, repeat: 1, ease: 'sine.inOut', clearProps: 'boxShadow' }, .4);
+  }
+  function setupScrollFx() {
+    if (!hasST) return;
+    gsap.utils.toArray('.panel, .ticker, footer').forEach((el) => {
+      gsap.from(el, { y: 50, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 94%', once: true } });
+    });
+    ScrollTrigger.create({ trigger: '#agoty', start: 'top 80%', end: 'bottom 10%', onEnter: playAgotyEntrance, onEnterBack: playAgotyEntrance });
+    gsap.to('#progress', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: .3 } });
+    gsap.to('h1', { y: -50, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+    setTimeout(() => ScrollTrigger.refresh(), 600);
+  }
+
+  function setupPointerFx() {
+    document.addEventListener('pointermove', (e) => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      const t = e.target && e.target.closest ? e.target : null; if (!t) return;
+      const g = t.closest('.glass');
+      if (g) { const r = g.getBoundingClientRect(); g.style.setProperty('--mx', (e.clientX - r.left) + 'px'); g.style.setProperty('--my', (e.clientY - r.top) + 'px'); }
+      if (!fx) return;
+      const s = t.closest('.stat');
+      if (s) {
+        const r = s.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
+        gsap.to(s, { rotateY: px * 10, rotateX: -py * 10, transformPerspective: 700, duration: .4, ease: 'power2.out', overwrite: 'auto' });
+      }
+      const b = t.closest('button.primary');
+      if (b) {
+        const r = b.getBoundingClientRect();
+        gsap.to(b, { x: (e.clientX - r.left - r.width / 2) * .25, y: (e.clientY - r.top - r.height / 2) * .35, duration: .3, overwrite: 'auto' });
+      }
+    });
+    if (!fx) return;
+    document.addEventListener('pointerout', (e) => {
+      const s = e.target.closest && e.target.closest('.stat');
+      if (s && !s.contains(e.relatedTarget)) gsap.to(s, { rotateX: 0, rotateY: 0, duration: .6, ease: 'elastic.out(1,.5)', overwrite: 'auto' });
+      const b = e.target.closest && e.target.closest('button.primary');
+      if (b && !b.contains(e.relatedTarget)) gsap.to(b, { x: 0, y: 0, duration: .7, ease: 'elastic.out(1,.4)', overwrite: 'auto' });
+    });
+  }
+
+  /* ---------- rendering ---------- */
+  function renderStats() {
+    tweenNum($('s-count'), games.length, 0, .9);
+    if (!games.length) { $('s-avg').textContent = '–'; $('s-avg').dataset.v = '0'; setTop('–'); return; }
+    const avg = games.reduce((a, g) => a + g.rating, 0) / games.length;
+    tweenNum($('s-avg'), avg, 1, 1.1);
+    const top = games.reduce((a, g) => (g.rating > a.rating ? g : a), games[0]);
+    setTop(top.name);
+  }
+  function setTop(name) {
+    const el = $('s-top');
+    if (el.textContent === String(name)) return;
+    el.textContent = String(name);
+    el.style.fontSize = String(name).length > 14 ? '1.5rem' : '';
+    if (fx) gsap.fromTo(el, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .7, ease: 'expo.out', clearProps: 'transform,opacity' });
+  }
+
+  function renderTicker() {
+    const top = games.slice().sort((a, b) => b.rating - a.rating).slice(0, 24);
+    const sig = top.map((g) => g.id + ':' + g.rating).join('|');
+    $('ticker-wrap').hidden = !top.length;
+    if (sig === tickerSig) return;
+    tickerSig = sig;
+    const ul = $('ticker'); ul.replaceChildren();
+    const make = () => top.map((g) => h('li', {}, h('b', { text: g.name }), h('span', { text: starsText(g.rating) })));
+    for (const li of make()) ul.append(li);
+    for (const li of make()) { li.setAttribute('aria-hidden', 'true'); ul.append(li); }
+    ul.style.setProperty('--dur', Math.max(24, top.length * 5) + 's');
+  }
+
+  function animateRows(ul, list) {
+    const rows = [...ul.querySelectorAll('.game')];
+    if (!introDone && list.length) {
+      introDone = true;
+      gsap.from(rows, { x: -40, opacity: 0, duration: .9, stagger: .07, ease: 'expo.out', clearProps: 'transform,opacity' });
+      rows.forEach((li) => popStars(li.querySelector('.stars')));
+      return;
+    }
+    list.forEach((g, i) => {
+      const li = rows[i]; if (!li) return;
+      const stars = li.querySelector('.stars');
+      if (!known.has(g.id)) {
+        gsap.from(li, { x: -60, opacity: 0, duration: .8, ease: 'expo.out', clearProps: 'transform,opacity' });
+        gsap.fromTo(li, { backgroundColor: 'rgba(126,224,181,.22)' }, { backgroundColor: 'rgba(126,224,181,0)', duration: 2.4, ease: 'power2.out', clearProps: 'backgroundColor' });
+        setStars(stars, g.rating, true);
+      } else if (prevRating.get(g.id) !== g.rating) {
+        if (localAnimated.has(g.id)) localAnimated.delete(g.id);
+        else setStars(stars, g.rating, true);
+      }
+    });
+  }
+
+  function renderGames(animate) {
+    const q = $('q').value.trim().toLowerCase();
+    const sort = $('sort').value;
+    let list = games.filter((g) => !q || String(g.name).toLowerCase().includes(q));
+    list.sort((a, b) =>
+      sort === 'name' ? String(a.name).localeCompare(String(b.name))
+      : sort === 'recent' ? (b.addedAt || 0) - (a.addedAt || 0)
+      : (b.rating - a.rating) || String(a.name).localeCompare(String(b.name)));
+    const ul = $('games'); ul.replaceChildren();
+    if (!list.length) {
+      ul.append(h('li', { class: 'empty', text: games.length ? 'No game matches that search.'
+        : (isEditor ? 'Nothing here yet. Add your first game above, or paste your whole list.' : 'The list is empty for now. Check back soon.') }));
+      if (animate) { for (const g of games) { known.add(g.id); prevRating.set(g.id, g.rating); } }
+      return;
+    }
+    for (const g of list) {
+      const shown = pending.has(g.id) ? pending.get(g.id) : g.rating;
+      const stars = starRating(shown, { editable: isEditor, onPick: (n) => pickRow(g, n, stars) });
+      const li = h('li', { class: 'game', 'data-id': g.id },
+        h('div', { class: 'score' }, stars),
+        h('div', {}, h('div', { class: 'gname' }, g.name,
+          g.year ? h('span', { class: 'yr', text: String(g.year) }) : (isEditor ? h('span', { class: 'yr none', text: 'no year' }) : null),
+          g.agoty ? h('span', { class: 'yr gold', text: 'Nominee' }) : null,
+          g.podium ? h('span', { class: 'yr gold', text: PLACE_LABEL[g.podium] }) : null),
+          g.note ? h('div', { class: 'note', text: g.note }) : null));
+      if (isEditor) {
+        const armed = armedId === g.id;
+        const del = h('button', { type: 'button', class: 'danger' + (armed ? ' armed' : ''), text: armed ? 'Confirm remove' : 'Remove',
+          onclick: () => armed ? removeGame(g) : arm(g.id) });
+        const yi = h('input', { type: 'number', min: '1970', max: '2100', step: '1', value: g.year ? String(g.year) : '', placeholder: 'Year', 'aria-label': 'Year for ' + g.name });
+        yi.addEventListener('change', () => changeYear(g, yi.value));
+        const ag = h('button', { type: 'button', class: 'agbtn' + (g.agoty ? ' in' : ''), text: g.agoty ? 'Nominee · remove' : 'Add as nominee', onclick: () => toggleAgoty(g) });
+        const rs = h('select', { 'aria-label': 'A.G.O.T.Y result for ' + g.name },
+          h('option', { value: '', text: 'No result' }), h('option', { value: 'winner', text: 'Winner' }), h('option', { value: 'runner', text: 'Runner-up' }), h('option', { value: 'third', text: 'Third place' }));
+        rs.value = g.podium || '';
+        rs.addEventListener('change', () => setPodium(g, rs.value));
+        li.append(h('div', { class: 'edit' }, h('label', {}, 'Year', yi), h('label', {}, 'Result', rs), ag, del));
+      }
+      ul.append(li);
+    }
+    if (animate) {
+      if (fx) animateRows(ul, list);
+      for (const g of games) { known.add(g.id); prevRating.set(g.id, g.rating); }
+    }
+  }
+
+  function renderAgoty(animate) {
+    const byYear = new Map();
+    for (const g of games) { if (!g.agoty || !g.year) continue; if (!byYear.has(g.year)) byYear.set(g.year, []); byYear.get(g.year).push(g); }
+    const years = [...byYear.keys()].sort((a, b) => b - a);
+    const box = $('years'); box.replaceChildren();
+    const empty = $('agoty-empty'); empty.hidden = years.length > 0;
+    empty.textContent = isEditor ? 'No nominees yet. Use “Add as nominee” on a game in the list above.' : 'No nominees yet. Check back soon.';
+    for (const y of years) {
+      const list = byYear.get(y).slice().sort(byPos);
+      const ol = h('ol', { class: 'ranks' });
+      list.forEach((g, i) => {
+        const li = h('li', { class: 'rank r' + (i + 1), 'data-key': y + ':' + g.id },
+          h('span', { class: 'rn', text: String(i + 1) }), h('span', { class: 'rname', text: g.name }), h('span', { class: 'rstars', text: starsText(g.rating) }));
+        if (isEditor) {
+          const up = h('button', { type: 'button', class: 'mv', 'aria-label': 'Move ' + g.name + ' up', text: '▲', onclick: () => moveAgoty(g, -1) });
+          const dn = h('button', { type: 'button', class: 'mv', 'aria-label': 'Move ' + g.name + ' down', text: '▼', onclick: () => moveAgoty(g, 1) });
+          if (i === 0) up.disabled = true;
+          if (i === list.length - 1) dn.disabled = true;
+          li.append(h('span', { class: 'mvs' }, up, dn));
+        }
+        ol.append(li);
+      });
+      box.append(h('article', { class: 'ycard glass' + (isEditor ? ' ed' : '') },
+        h('div', { class: 'yhead' }, h('div', { class: 'ynum', text: String(y) }), h('div', { class: 'ycount', text: list.length + ' of 5 nominees' })), ol));
+    }
+    const items = [...box.querySelectorAll('.rank')];
+    if (animate && fx && items.length) {
+      if (!agotyIntro) {
+        agotyIntro = true;
+        const tl = gsap.timeline(hasST ? { scrollTrigger: { trigger: '#agoty', start: 'top 85%', once: true } } : {});
+        tl.from('.ycard', { y: 40, opacity: 0, scale: .96, duration: .9, stagger: .1, ease: 'expo.out', delay: .9, clearProps: 'transform,opacity' })
+          .from('.rank', { x: -24, opacity: 0, duration: .7, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }, '<.2');
+      } else {
+        items.forEach((li) => {
+          if (agotyKnown.has(li.dataset.key)) return;
+          gsap.from(li, { x: -40, opacity: 0, duration: .8, ease: 'expo.out', clearProps: 'transform,opacity' });
+          gsap.fromTo(li, { backgroundColor: 'rgba(232,196,106,.25)' }, { backgroundColor: 'rgba(232,196,106,0)', duration: 2.4, clearProps: 'backgroundColor' });
+        });
+      }
+    }
+    if (animate) items.forEach((li) => agotyKnown.add(li.dataset.key));
+  }
+
+  function renderLast(animate) {
+    const byYear = new Map();
+    for (const g of games) { if (!g.podium || !g.year) continue; if (!byYear.has(g.year)) byYear.set(g.year, {}); byYear.get(g.year)[g.podium] = g; }
+    for (const y of LAST_YEARS) if (!byYear.has(y)) byYear.set(y, {});
+    const years = [...byYear.keys()].sort((a, b) => b - a);
+    const box = $('last-years'); box.replaceChildren();
+    const empty = $('last-empty'); empty.hidden = years.length > 0;
+    empty.textContent = isEditor ? 'No results yet. Use the “Result” box on a game in the list above.' : 'No results yet. Check back soon.';
+    for (const y of years) {
+      const rec = byYear.get(y);
+      const ul = h('ul', { class: 'slots' });
+      for (const place of PLACES) {
+        const g = rec[place];
+        ul.append(h('li', { class: 'slot s-' + place + (g ? '' : ' vacant'), 'data-key': g ? y + ':' + place + ':' + g.id : '' },
+          h('span', { class: 'medal', text: PLACE_MEDAL[place] }),
+          h('span', {}, h('span', { class: 'plabel', text: place === 'winner' ? 'A.G.O.T.Y winner' : PLACE_LABEL[place] }), h('span', { class: 'pname', text: g ? g.name : 'Not chosen yet' })),
+          h('span', { class: 'rstars', text: g ? starsText(g.rating) : '' })));
+      }
+      box.append(h('article', { class: 'pcard glass' }, h('div', { class: 'yhead' }, h('div', { class: 'ynum', text: String(y) }), h('div', { class: 'ycount', text: 'A.G.O.T.Y results' })), ul));
+    }
+    const items = [...box.querySelectorAll('.slot[data-key]')].filter((li) => li.dataset.key);
+    if (animate && fx && box.children.length) {
+      if (!lastIntro) {
+        lastIntro = true;
+        const tl = gsap.timeline(hasST ? { scrollTrigger: { trigger: '#last', start: 'top 85%', once: true } } : {});
+        tl.from('#trophy', { scale: 0, rotate: -300, y: 60, opacity: 0, duration: 1.4, ease: 'elastic.out(1,.6)', clearProps: 'transform,opacity' })
+          .from('.pcard', { y: 40, opacity: 0, scale: .96, duration: .9, stagger: .1, ease: 'expo.out', clearProps: 'transform,opacity' }, '<.5')
+          .from('.slot', { x: -24, opacity: 0, duration: .7, stagger: .06, ease: 'expo.out', clearProps: 'transform,opacity' }, '<.2');
+      } else {
+        items.forEach((li) => {
+          if (lastKnown.has(li.dataset.key)) return;
+          gsap.from(li, { x: -40, opacity: 0, duration: .8, ease: 'expo.out', clearProps: 'transform,opacity' });
+          gsap.fromTo(li, { backgroundColor: 'rgba(232,196,106,.28)' }, { backgroundColor: 'rgba(232,196,106,0)', duration: 2.4, clearProps: 'backgroundColor' });
+        });
+      }
+    }
+    if (animate) items.forEach((li) => lastKnown.add(li.dataset.key));
+  }
+
+  let toastTimer = null;
+  function toast(text) {
+    const t = $('toast'); t.textContent = text; t.hidden = false;
+    if (fx) gsap.fromTo(t, { y: 30, opacity: 0, scale: .9 }, { y: 0, opacity: 1, scale: 1, duration: .6, ease: 'back.out(1.7)', overwrite: true });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      if (fx) gsap.to(t, { y: 20, opacity: 0, duration: .4, onComplete: () => { t.hidden = true; } });
+      else t.hidden = true;
+    }, 6000);
+  }
+  function describe(e) {
+    if (e.type === 'added') return 'Added ' + e.name + ' ' + starsText(toStars(e.rating));
+    if (e.type === 'removed') return 'Removed ' + e.name;
+    if (e.type === 'rated') return e.name + ' is now ' + starsText(toStars(e.rating));
+    if (e.type === 'year') return e.name + ' moved to ' + e.year;
+    if (e.type === 'agoty') return e.name + (e.on ? ' nominated for A.G.O.T.Y ' : ' removed from the A.G.O.T.Y nominees ') + e.year;
+    if (e.type === 'podium') return e.place ? e.name + ' is ' + PLACE_LABEL[e.place] + ' of ' + e.year : e.name + ' removed from the ' + e.year + ' results';
+    return 'Imported ' + e.count + ' games';
+  }
+
+  function arm(id) {
+    armedId = id; clearTimeout(armTimer);
+    armTimer = setTimeout(() => { armedId = null; renderGames(false); }, 3500);
+    renderGames(false);
+  }
+
+  function buildAgotyTitle() {
+    const t = $('agoty-title'); if (!t) return;
+    const full = 'A.G.O.T.Y ' + thisYear;
+    t.setAttribute('aria-label', full);
+    let i = 0;
+    for (const c of full) {
+      const sp = h('span', { class: c === ' ' ? 'ch sp' : 'ch', 'aria-hidden': 'true', text: c === ' ' ? '\u00a0' : c });
+      sp.style.setProperty('--i', String(i++));
+      t.append(sp);
+    }
+  }
+
+  /* ---------- start ---------- */
+  buildAgotyTitle();
+  startFireflies();
+  intro();
+  setupPointerFx();
+
+  const addPick = starRating(0, { editable: true, lg: true, onPick: (n) => { pickedStars = n; setStars(addPick, n, true); say(''); } });
+  $('g-stars').append(addPick);
+  $('g-year').defaultValue = String(thisYear); $('g-year').value = String(thisYear); $('bulk-year').value = String(thisYear);
+  $('jump').addEventListener('click', (ev) => {
+    ev.preventDefault();
+    $('agoty').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  const claudeApi = window.claude;
+  const db = claudeApi ? await claudeApi.use('db') : null;
+  const user = claudeApi ? await claudeApi.use('user') : null;
+  if (!db) {
+    setLive('off', 'Live updates unavailable');
+    $('lede').textContent = 'Sign in to claude.ai to see this list.';
+    renderGames(false); renderAgoty(false); renderLast(false); setupScrollFx();
+    return;
+  }
+  try { isEditor = (await user?.canEdit()) ?? false; } catch (e) { isEditor = false; }
+  $('owner').hidden = !isEditor;
+  setupScrollFx();
+
+  async function guarded(fn) {
+    if (busy) return; busy = true; say('');
+    try { await fn(); } catch (e) { say('Could not save that change: ' + (e && e.message ? e.message : 'unknown error') + '. Try again.'); }
+    finally { busy = false; }
+  }
+  const logAdd = (entry) => db.collection('log').add({ ...entry, ts: Date.now() });
+
+  $('add-form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const name = $('g-name').value.trim(), rating = pickedStars, note = $('g-note').value.trim(), year = parseInt($('g-year').value, 10);
+    if (!name) return say('Enter a game name.');
+    if (!validStars(rating)) return say('Pick 1 to 3 stars.');
+    if (!validYear(year)) return say('Enter a year between 1970 and 2100.');
+    if (games.some((g) => String(g.name).toLowerCase() === name.toLowerCase())) return say(name + ' is already in the list. Tap its stars below to change the rating.');
+    guarded(async () => {
+      const now = Date.now();
+      await db.collection('games').add({ name, rating, year, note, addedAt: now, updatedAt: now });
+      await logAdd({ type: 'added', name, rating, year });
+      $('add-form').reset(); $('g-year').value = String(year); pickedStars = 0; setStars(addPick, 0, false); $('g-name').focus();
+    });
+  });
+
+  $('bulk-form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const rows = []; let skipped = 0; const defYear = parseInt($('bulk-year').value, 10) || thisYear;
+    if (!validYear(defYear)) return say('Enter a year between 1970 and 2100.');
+    const names = new Set(games.map((g) => String(g.name).toLowerCase()));
+    for (const line of $('bulk').value.split('\n')) {
+      if (!line.trim()) continue;
+      const m = line.trim().match(/^(.*?)\s*[-–|,:]\s*(★{1,3}|\d)\s*(?:stars?)?(?:\s*[-–|,:]\s*(\d{4}))?$/i);
+      if (!m) { skipped++; continue; }
+      const name = m[1].trim(), rating = m[2].charAt(0) === '★' ? m[2].length : parseInt(m[2], 10), year = m[3] ? parseInt(m[3], 10) : defYear;
+      if (!name || !validStars(rating) || !validYear(year)) { skipped++; continue; }
+      if (names.has(name.toLowerCase())) continue;
+      names.add(name.toLowerCase()); rows.push({ name, rating, year });
+    }
+    if (!rows.length) return say('No new games found. Use one per line with 1 to 3 stars, like “Hades - 3”.');
+    guarded(async () => {
+      const now = Date.now();
+      for (const r of rows) await db.collection('games').add({ name: r.name, rating: r.rating, year: r.year, note: '', addedAt: now, updatedAt: now });
+      await logAdd({ type: 'import', count: rows.length });
+      $('bulk').value = '';
+      say('Imported ' + rows.length + (rows.length === 1 ? ' game' : ' games') + (skipped ? ' (' + skipped + ' lines skipped, ratings must be 1 to 3).' : '.'));
+      $('msg').style.color = 'var(--good)'; setTimeout(() => { $('msg').style.color = ''; }, 5000);
+    });
+  });
+
+  /* Tapping stars on a row animates right away, then saves once the tapping settles. */
+  function pickRow(g, n, wrap) {
+    pending.set(g.id, n);
+    localAnimated.add(g.id);
+    setStars(wrap, n, true);
+    clearTimeout(pendTimers.get(g.id));
+    pendTimers.set(g.id, setTimeout(() => { pendTimers.delete(g.id); commitRating(g.id, n); }, 1000));
+  }
+  function commitRating(id, n) {
+    const cur = games.find((x) => x.id === id);
+    if (!cur) { pending.delete(id); localAnimated.delete(id); return; }
+    if (cur.rating === n) { pending.delete(id); localAnimated.delete(id); return; }
+    if (busy) { setTimeout(() => commitRating(id, n), 400); return; }
+    guarded(async () => {
+      await db.doc('games/' + id).update({ rating: n, updatedAt: Date.now() });
+      await logAdd({ type: 'rated', name: cur.name, rating: n, from: cur.rating });
+    }).then(() => { if (!pendTimers.has(id)) pending.delete(id); });
+  }
+  function toggleAgoty(g) {
+    if (!g.agoty) {
+      if (!g.year) return say('Give ' + g.name + ' a year first.');
+      const inYear = games.filter((x) => x.agoty && x.year === g.year);
+      if (inYear.length >= 5) return say(g.year + ' already has 5 nominees. Remove one first.');
+      const pos = inYear.reduce((m, x) => Math.max(m, x.agotyPos), 0) + 1;
+      guarded(async () => {
+        await db.doc('games/' + g.id).update({ agoty: true, agotyPos: pos, updatedAt: Date.now() });
+        await logAdd({ type: 'agoty', name: g.name, year: g.year, on: true });
+      });
+    } else {
+      guarded(async () => {
+        await db.doc('games/' + g.id).update({ agoty: false, updatedAt: Date.now() });
+        await logAdd({ type: 'agoty', name: g.name, year: g.year, on: false });
+      });
+    }
+  }
+  function setPodium(g, val) {
+    if (!g.year) { say('Give ' + g.name + ' a year first.'); renderGames(false); return; }
+    guarded(async () => {
+      if (val) for (const x of games) if (x.id !== g.id && x.year === g.year && x.podium === val) await db.doc('games/' + x.id).update({ podium: '', updatedAt: Date.now() });
+      await db.doc('games/' + g.id).update({ podium: val, updatedAt: Date.now() });
+      await logAdd({ type: 'podium', name: g.name, year: g.year, place: val });
+    });
+  }
+  function moveAgoty(g, dir) {
+    const list = games.filter((x) => x.agoty && x.year === g.year).sort(byPos);
+    const i = list.findIndex((x) => x.id === g.id), j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    const arr = list.slice(); [arr[i], arr[j]] = [arr[j], arr[i]];
+    guarded(async () => {
+      for (let k = 0; k < arr.length; k++) if (arr[k].agotyPos !== k + 1) await db.doc('games/' + arr[k].id).update({ agotyPos: k + 1 });
+    });
+  }
+  function changeYear(g, raw) {
+    const year = parseInt(raw, 10);
+    if (!validYear(year)) { say('Enter a year between 1970 and 2100.'); renderGames(false); return; }
+    if (year === g.year) return;
+    guarded(async () => {
+      await db.doc('games/' + g.id).update(Object.assign({ year, updatedAt: Date.now() }, g.agoty ? { agoty: false } : {}, g.podium ? { podium: '' } : {}));
+      await logAdd({ type: 'year', name: g.name, year, from: g.year || 0 });
+      if (g.agoty || g.podium) say(g.name + ' moved to ' + year + ' and left the ' + g.year + ' nominees and results. Set it again if you want it in ' + year + '.');
+    });
+  }
+  function removeGame(g) {
+    armedId = null; clearTimeout(armTimer);
+    guarded(async () => {
+      await db.doc('games/' + g.id).delete();
+      await logAdd({ type: 'removed', name: g.name });
+    });
+  }
+
+  $('q').addEventListener('input', () => renderGames(false));
+  $('sort').addEventListener('change', () => renderGames(false));
+
+  const waitTimer = setTimeout(() => setLive('wait', 'Still connecting…'), 10000);
+  const onFail = () => { clearTimeout(waitTimer); setLive('off', 'Lost connection'); };
+  const settle = (snap) => { if (!snap.metadata.fromCache) { clearTimeout(waitTimer); setLive('ok', 'Live'); } };
+
+  db.collection('games').onSnapshot((snap) => {
+    settle(snap);
+    const next = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((g) => g.name != null && Number.isFinite(Number(g.rating)))
+      .map((g) => ({ ...g, rating: toStars(g.rating), year: toYear(g.year), agoty: g.agoty === true, podium: PLACES.includes(g.podium) ? g.podium : '', agotyPos: Number.isFinite(Number(g.agotyPos)) ? Number(g.agotyPos) : 0 }));
+    const sig = next.map((g) => [g.id, g.name, g.rating, g.year, g.agoty, g.agotyPos, g.podium, g.note || ''].join('\u0001')).sort().join('\u0002');
+    if (sig === lastSig) return;
+    lastSig = sig;
+    const apply = () => { games = next; renderStats(); renderTicker(); renderGames(true); renderAgoty(true); renderLast(true); if (hasST) ScrollTrigger.refresh(); };
+    const gone = games.filter((g) => !next.some((n) => n.id === g.id));
+    if (fx && introDone && gone.length) {
+      const els = gone.map((g) => $('games').querySelector('[data-id="' + CSS.escape(g.id) + '"]')).filter(Boolean);
+      if (els.length) {
+        gsap.to(els, { x: 70, opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, overflow: 'hidden', duration: .5, ease: 'power2.in', onComplete: apply });
+        return;
+      }
+    }
+    apply();
+  }, onFail);
+
+  db.collection('log').orderBy('ts', 'desc').limit(40).onSnapshot((snap) => {
+    settle(snap);
+    if (!isEditor) {
+      for (const c of snap.docChanges()) {
+        if (c.type !== 'added') continue;
+        const e = c.doc.data();
+        if (!seenLogs.has(c.doc.id) && e.ts >= loadTs - 1000) toast(describe(e));
+      }
+    }
+    for (const d of snap.docs) seenLogs.add(d.id);
+  }, onFail);
+
+  renderStats(); renderGames(false); renderAgoty(false); renderLast(false);
+})();
+</script>
+
+</body></html>
+</body></html>
