@@ -121,7 +121,7 @@ ul{list-style:none;margin:0;padding:0}
 .ring{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid var(--gold);pointer-events:none;opacity:0}
 
 .games{display:flex;flex-direction:column}
-.game{display:grid;grid-template-columns:5rem minmax(0,1fr);gap:4px 16px;padding:16px 8px;margin:0 -8px;border-top:1px solid var(--line);border-radius:12px;align-items:center;transition:background .35s}
+.game{display:grid;grid-template-columns:6.6rem minmax(0,1fr);gap:4px 24px;padding:16px 8px;margin:0 -8px;border-top:1px solid var(--line);border-radius:12px;align-items:center;transition:background .35s}
 .game:first-child{border-top:0}
 .game:hover{background:rgba(126,224,181,.06)}
 .score{justify-self:start}
@@ -158,6 +158,49 @@ ul{list-style:none;margin:0;padding:0}
 .pname{display:block;font-weight:600;overflow-wrap:anywhere}
 .slot.s-winner .pname{font-weight:700;font-size:1.12rem;color:var(--gold)}
 .slot.vacant .pname{color:var(--dim);font-weight:400;font-style:italic}
+/* ---------- loading screen ---------- */
+#loader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;color:var(--fg);animation:ldFail .01s linear 9s forwards}
+@keyframes ldFail{to{visibility:hidden;pointer-events:none}}
+.ld-half{position:absolute;left:0;right:0;height:50.5%;background:radial-gradient(60rem 30rem at 50% 50%,#0f2218,var(--bg) 70%);transition:transform .85s cubic-bezier(.76,0,.24,1)}
+.ld-half.top{top:0}.ld-half.bot{bottom:0}
+.ld-glow{position:absolute;width:min(70vw,34rem);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(232,196,106,.22),rgba(126,224,181,.08) 45%,transparent 70%);filter:blur(10px);animation:ldBreath 3.6s ease-in-out infinite;transition:opacity .5s}
+@keyframes ldBreath{50%{transform:scale(1.18);opacity:.75}}
+.ld-inner{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;padding:24px;text-align:center;transition:opacity .35s ease,transform .55s cubic-bezier(.5,0,.2,1)}
+.ld-star-wrap{position:relative;width:6.4rem;height:6.4rem;display:grid;place-items:center}
+.ld-star{font-size:4.2rem;line-height:1;filter:drop-shadow(0 0 22px rgba(232,196,106,.6));animation:ldPop .85s cubic-bezier(.2,1.4,.3,1) both,ldFloat 3s ease-in-out .85s infinite alternate}
+@keyframes ldPop{from{transform:scale(0) rotate(-200deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+@keyframes ldFloat{to{transform:translateY(-8px) rotate(5deg)}}
+.ld-orbit{position:absolute;inset:0;animation:ldSpin 3.4s linear infinite}
+.ld-orbit i{position:absolute;left:50%;top:-4px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff6c2;box-shadow:0 0 12px 3px rgba(232,196,106,.75)}
+.ld-orbit.b{animation-duration:5.2s;animation-direction:reverse;inset:-14px}
+.ld-orbit.b i{width:6px;height:6px;margin-left:-3px;background:var(--accent);box-shadow:0 0 10px 3px rgba(126,224,181,.6)}
+@keyframes ldSpin{to{transform:rotate(360deg)}}
+.ld-title{display:flex;justify-content:center;font-family:var(--font-d);font-weight:700;font-size:clamp(2.2rem,9vw,3.8rem);letter-spacing:.06em;line-height:1}
+.ld-l{display:inline-block;opacity:0;margin:0 .02em;background:linear-gradient(100deg,#c98a12 0%,#ffd23f 22%,#fff6c2 38%,#ffd23f 52%,#f0a30a 78%,#c98a12 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ldRise .7s cubic-bezier(.2,.8,.2,1) forwards,ldShine 4s linear infinite;animation-delay:calc(.25s + var(--i) * .055s),calc(var(--i) * -.3s)}
+.ld-l.sp{width:.3em}
+@keyframes ldRise{from{opacity:0;transform:translateY(26px) scale(.7)}to{opacity:1;transform:none}}
+@keyframes ldShine{to{background-position:-300% 0}}
+.ld-tag{margin:0;font-size:.82rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);opacity:0;animation:ldFade .6s ease .85s forwards}
+@keyframes ldFade{to{opacity:1}}
+.ld-bar{width:min(60vw,15rem);height:3px;border-radius:99px;background:rgba(238,245,239,.12);overflow:hidden;opacity:0;animation:ldFade .4s ease .45s forwards}
+.ld-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--gold),#fff6c2);transform-origin:left;transform:scaleX(0);animation:ldFill 1.25s cubic-bezier(.25,.8,.25,1) .5s forwards}
+@keyframes ldFill{to{transform:scaleX(1)}}
+#loader.done .ld-inner{opacity:0;transform:scale(1.1) translateY(-14px)}
+#loader.done .ld-glow{opacity:0}
+#loader.done .ld-half.top{transform:translateY(-101%)}
+#loader.done .ld-half.bot{transform:translateY(101%)}
+#loader.done{pointer-events:none}
+@media (prefers-reduced-motion:reduce){#loader *{animation:none!important;transition-duration:.01s!important}.ld-l,.ld-tag,.ld-bar{opacity:1}.ld-bar i{transform:none}}
+
+.fly-star{position:fixed;z-index:10001;display:grid;place-items:center;line-height:1;pointer-events:none;filter:drop-shadow(0 0 18px rgba(232,196,106,.7));will-change:transform}
+.fly-spark{position:fixed;z-index:10000;width:7px;height:7px;margin:-3px 0 0 -3px;border-radius:50%;pointer-events:none}
+.brand.starred i{width:20px;height:20px;border-radius:0;background:none;box-shadow:none;display:grid;place-items:center}
+.brand.starred i::before{content:"🌟";font-size:1.2rem;line-height:1;filter:drop-shadow(0 0 8px rgba(232,196,106,.6));animation:starLand .55s cubic-bezier(.2,1.6,.3,1)}
+@keyframes starLand{from{transform:scale(.55)}to{transform:scale(1)}}
+.cover-tools{display:flex;align-items:center;gap:10px;flex:1 1 100%}
+.cover-tools button,.cpick .crow button{padding:6px 14px;font-size:.82rem}
+.cpick input[type=url]{width:min(100%,20rem)}
+.cpick .crow+.crow{padding-top:2px}
 .edit select{width:auto;padding:6px 10px}
 .qm{display:inline-flex;align-items:center;justify-content:center;width:1.5rem;height:1.5rem;padding:0;border:0;background:none;border-radius:6px;font-size:1.35rem;font-weight:700;line-height:1;color:var(--star-off);cursor:default;transition:color .25s,text-shadow .25s}
 .qm.on{color:#ff8f7a;text-shadow:0 0 10px rgba(255,143,122,.55)}
@@ -213,6 +256,16 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
 </style>
 
 </head><body>
+<div id="loader" aria-hidden="true">
+  <div class="ld-half top"></div><div class="ld-half bot"></div>
+  <div class="ld-glow"></div>
+  <div class="ld-inner">
+    <div class="ld-star-wrap"><div class="ld-orbit"><i></i></div><div class="ld-orbit b"><i></i></div><div class="ld-star">🌟</div></div>
+    <div class="ld-title" aria-label="A.G.O.T.Y."><span class="ld-l" style="--i:0">A</span><span class="ld-l" style="--i:1">.</span><span class="ld-l" style="--i:2">G</span><span class="ld-l" style="--i:3">.</span><span class="ld-l" style="--i:4">O</span><span class="ld-l" style="--i:5">.</span><span class="ld-l" style="--i:6">T</span><span class="ld-l" style="--i:7">.</span><span class="ld-l" style="--i:8">Y</span><span class="ld-l" style="--i:9">.</span></div>
+    <p class="ld-tag">Made for you, Mito</p>
+    <div class="ld-bar"><i></i></div>
+  </div>
+</div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="progress" id="progress" aria-hidden="true"></div>
 <div class="wrap">
@@ -243,10 +296,11 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
       <label class="f-year" for="g-year">Year<input id="g-year" type="number" min="1970" max="2100" step="1" required></label>
       <div class="f-rate"><span class="lblx" id="g-stars-l">Rating</span><div id="g-stars" aria-labelledby="g-stars-l"></div></div>
       <label class="f-note" for="g-note">Note (optional)<input id="g-note" autocomplete="off"></label>
+      <div class="cover-tools"><button type="button" id="own-cover">Upload my own cover</button><input type="file" id="own-file" accept="image/*" hidden></div>
       <div id="cover-prev" hidden></div>
       <div class="form-actions"><button class="primary" id="add-btn" type="submit">Add</button></div>
     </form>
-    <p class="hint">Pick ﹖ (bad) or 1 to 3 stars, and the year. For the A.G.O.T.Y nominees, use “Add as nominee” on a game in the list below (up to 5 per year). To make a game the Winner, Runner-up or Third place of its year, use its “Result” box. To change a rating later, tap the stars on that game. Start typing a game name to pick it from the game database and add its cover.</p>
+    <p class="hint">Pick ﹖ (bad) or 1 to 3 stars, and the year. For the A.G.O.T.Y nominees, use “Add as nominee” on a game in the list below (up to 5 per year). To make a game the Winner, Runner-up or Third place of its year, use its “Result” box. To change a rating later, tap the stars on that game. Start typing a game name to pick it from the game database and add its cover, or upload your own cover.</p>
     <details>
       <summary>Paste my whole list</summary>
       <form id="bulk-form">
@@ -265,8 +319,8 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
         <label class="f-search" for="q">Search<input id="q" type="search" autocomplete="off"></label>
         <label class="f-sort" for="sort">Sort by
           <select id="sort">
-            <option value="rating">Most stars</option>
             <option value="recent">Recently added</option>
+            <option value="rating">Most stars</option>
             <option value="name">Name A–Z</option>
           </select>
         </label>
@@ -452,7 +506,8 @@ window.GAMELOG_CONFIG = {
   if (hasST) gsap.registerPlugin(ScrollTrigger);
 
   let games = [], logs = [], isEditor = false, busy = false, armedId = null, armTimer = null, pickedStars = null, lastSig = null;
-  let introDone = false, agotyIntro = false, lastIntro = false, tickerSig = '';
+  let introDone = false, dataReadyResolve = null, agotyIntro = false, lastIntro = false, tickerSig = '';
+  const dataReady = new Promise((r) => { dataReadyResolve = r; });
   const seenLogs = new Set(), known = new Set(), prevRating = new Map();
   const pending = new Map(), pendTimers = new Map(), localAnimated = new Set(), agotyKnown = new Set(), lastKnown = new Set();
 
@@ -467,6 +522,7 @@ window.GAMELOG_CONFIG = {
     for (const kid of kids) if (kid != null) n.append(kid);
     return n;
   };
+  const isCoverUrl = (u) => typeof u === 'string' && (/^https:\/\/[^\s]+$/.test(u) || /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{20,}$/.test(u));
   const coverImg = (u) => {
     if (!u) return null;
     const im = h('img', { class: 'cover', src: u, alt: '', loading: 'lazy' });
@@ -781,7 +837,7 @@ window.GAMELOG_CONFIG = {
         rs.value = g.podium || '';
         rs.addEventListener('change', () => setPodium(g, rs.value));
         li.append(h('div', { class: 'edit' }, h('label', {}, 'Year', yi), h('label', {}, 'Result', rs), ag,
-          rawgOn ? h('button', { type: 'button', text: g.cover ? 'Change cover' : 'Add cover', onclick: () => openCoverPicker(g, li) }) : null, del));
+          h('button', { type: 'button', text: g.cover ? 'Change cover' : 'Add cover', onclick: () => openCoverPicker(g, li) }), del));
       }
       ul.append(li);
     }
@@ -914,7 +970,53 @@ window.GAMELOG_CONFIG = {
   /* ---------- start ---------- */
   buildAgotyTitle();
   startFireflies();
-  intro();
+  /* the loading star flies to the logo spot in the top-left corner */
+  function flyStar() {
+    const src = document.querySelector('.ld-star'), brand = document.querySelector('.brand'), dot = brand && brand.querySelector('i');
+    if (!src || !dot) return;
+    if (reduce || !src.animate) { brand.classList.add('starred'); return; }
+    const a = src.getBoundingClientRect(), b = dot.getBoundingClientRect();
+    const fs = parseFloat(getComputedStyle(src).fontSize) || 67;
+    const fly = h('div', { class: 'fly-star', 'aria-hidden': 'true', text: '🌟' });
+    fly.style.cssText = 'left:' + a.left + 'px;top:' + a.top + 'px;width:' + a.width + 'px;height:' + a.height + 'px;font-size:' + fs + 'px';
+    document.body.append(fly);
+    src.style.visibility = 'hidden';
+    const dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2), k = 20 / fs;
+    const anim = fly.animate([
+      { transform: 'translate(0,0) scale(1) rotate(0deg)' },
+      { transform: 'translate(' + dx * .55 + 'px,' + (dy * .55 + 34) + 'px) scale(.6) rotate(-200deg)', offset: .55 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ') rotate(-360deg)' }
+    ], { duration: 780, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' });
+    const colors = ['#e8c46a', '#fff6c2', '#7ee0b5', '#ffd23f'];
+    const trail = setInterval(() => {
+      const r = fly.getBoundingClientRect();
+      const sp = h('i', { class: 'fly-spark' });
+      sp.style.left = (r.left + r.width / 2 + (Math.random() - .5) * 14) + 'px';
+      sp.style.top = (r.top + r.height / 2 + (Math.random() - .5) * 14) + 'px';
+      sp.style.background = colors[Math.floor(Math.random() * colors.length)];
+      document.body.append(sp);
+      sp.animate([{ opacity: .95, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0) translateY(10px)' }], { duration: 560, easing: 'ease-out' }).onfinish = () => sp.remove();
+    }, 40);
+    anim.onfinish = () => {
+      clearInterval(trail);
+      brand.classList.add('starred');
+      requestAnimationFrame(() => fly.remove());
+    };
+    setTimeout(() => { clearInterval(trail); fly.remove(); brand.classList.add('starred'); }, 1600);
+  }
+  /* loading screen: stays until the page, the first list and a short minimum have all arrived */
+  const loaderEl = $('loader');
+  if (!loaderEl) intro();
+  else {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const loaded = document.readyState === 'complete' ? Promise.resolve() : Promise.race([new Promise((r) => window.addEventListener('load', r, { once: true })), wait(6000)]);
+    Promise.all([wait(reduce ? 400 : 1700), loaded, Promise.race([dataReady, wait(5000)])]).then(() => {
+      flyStar();
+      loaderEl.classList.add('done');
+      setTimeout(intro, reduce ? 0 : 350);
+      setTimeout(() => loaderEl.remove(), 1400);
+    });
+  }
   setupPointerFx();
 
   const addPick = starRating(-1, { editable: true, lg: true, onPick: (n) => { pickedStars = n; setStars(addPick, n, true); say(''); } });
@@ -929,6 +1031,7 @@ window.GAMELOG_CONFIG = {
   const db = claudeApi ? await claudeApi.use('db') : null;
   const user = claudeApi ? await claudeApi.use('user') : null;
   if (!db) {
+    dataReadyResolve();
     setLive('off', 'Live updates unavailable');
     $('lede').textContent = 'Sign in to claude.ai to see this list.';
     renderGames(false); renderAgoty(false); renderLast(false); setupScrollFx();
@@ -950,9 +1053,34 @@ window.GAMELOG_CONFIG = {
   const RAWG_KEY = String((window.GAMELOG_CONFIG && window.GAMELOG_CONFIG.rawgKey) || '').trim();
   const rawgOn = !!RAWG_KEY && !/PASTE/i.test(RAWG_KEY);
   const suggBox = $('sugg'), nameIn = $('g-name'), coverPrev = $('cover-prev');
-  let pickedCover = '', lastPickedName = '', suggTimer = null, suggSeq = 0, suggItems = [], suggIdx = -1, suggAbort = null;
+  let pickedCover = '', pickedCustom = false, lastPickedName = '', suggTimer = null, suggSeq = 0, suggItems = [], suggIdx = -1, suggAbort = null;
   const sized = (u, w) => String(u || '').replace('/media/games/', '/media/resize/' + w + '/-/games/');
 
+
+  function fileToCover(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type)) { reject(new Error('type')); return; }
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const W = 420, H = 260, c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const x = c.getContext('2d'), k = Math.max(W / img.width, H / img.height), w = img.width * k, hh = img.height * k;
+        x.fillStyle = '#0d1b14'; x.fillRect(0, 0, W, H); x.drawImage(img, (W - w) / 2, (H - hh) / 2, w, hh);
+        URL.revokeObjectURL(url);
+        let q = .86, out = c.toDataURL('image/jpeg', q);
+        while (out.length > 180000 && q > .4) { q -= .1; out = c.toDataURL('image/jpeg', q); }
+        resolve(out);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load')); };
+      img.src = url;
+    });
+  }
+  function pickFile(cb) {
+    const f = h('input', { type: 'file', accept: 'image/*' });
+    f.style.display = 'none';
+    f.addEventListener('change', () => { const file = f.files && f.files[0]; f.remove(); if (file) cb(file); });
+    document.body.append(f); f.click();
+  }
   const RAWG_IMG = /^https:\/\/media\.rawg\.io\//;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const normName = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -971,9 +1099,10 @@ window.GAMELOG_CONFIG = {
   }
   function openCoverPicker(g, li) {
     const old = li.querySelector('.cpick'); if (old) { old.remove(); return; }
-    const inp = h('input', { type: 'search', value: g.name, 'aria-label': 'Search covers for ' + g.name });
     const res = h('div', { class: 'cres' });
     const save = (url) => guarded(async () => { await db.doc('games/' + g.id).update({ cover: url, updatedAt: Date.now() }); });
+    const box = h('div', { class: 'cpick' });
+    let inp = null;
     const run = () => {
       res.replaceChildren(h('span', { class: 's-note', text: 'Searching…' }));
       rawgFetch(inp.value.trim(), 8).then((items) => {
@@ -989,15 +1118,32 @@ window.GAMELOG_CONFIG = {
         });
       }).catch(() => res.replaceChildren(h('span', { class: 's-note', text: 'Could not reach the game database.' })));
     };
-    inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); run(); } });
+    if (rawgOn) {
+      inp = h('input', { type: 'search', value: g.name, 'aria-label': 'Search covers for ' + g.name });
+      inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); run(); } });
+      box.append(h('div', { class: 'crow' }, inp, h('button', { type: 'button', text: 'Search', onclick: run })));
+    }
+    const link = h('input', { type: 'url', placeholder: 'or paste an image link (https://…)', 'aria-label': 'Image link' });
+    const useLink = () => {
+      const u = link.value.trim();
+      if (!/^https:\/\/[^\s]+$/.test(u)) { say('The link must start with https://'); return; }
+      save(u);
+    };
+    link.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); useLink(); } });
     const rm = g.cover ? h('button', { type: 'button', class: 'danger', text: 'Remove cover', onclick: () => save('') }) : null;
-    li.append(h('div', { class: 'cpick' }, h('div', { class: 'crow' }, inp, h('button', { type: 'button', text: 'Search', onclick: run }), rm), res));
-    run(); inp.focus();
+    box.append(h('div', { class: 'crow' },
+      h('button', { type: 'button', text: 'Upload my own cover', onclick: () => pickFile((file) => {
+        say('Preparing your cover…');
+        fileToCover(file).then((data) => { say(''); save(data); }).catch(() => say('That file could not be used as a cover. Try a JPG or PNG picture.'));
+      }) }),
+      link, h('button', { type: 'button', text: 'Use link', onclick: useLink }), rm), res);
+    li.append(box);
+    if (rawgOn) { run(); inp.focus(); } else link.focus();
   }
-  function clearCover() { pickedCover = ''; lastPickedName = ''; coverPrev.hidden = true; coverPrev.replaceChildren(); }
+  function clearCover() { pickedCover = ''; pickedCustom = false; lastPickedName = ''; coverPrev.hidden = true; coverPrev.replaceChildren(); }
   function closeSugg() { suggBox.hidden = true; suggBox.replaceChildren(); suggItems = []; suggIdx = -1; nameIn.setAttribute('aria-expanded', 'false'); }
   function showCover(url, name) {
-    coverPrev.replaceChildren(h('img', { class: 'cover', src: url, alt: '' }), h('span', { text: 'Cover picked for ' + name }),
+    coverPrev.replaceChildren(h('img', { class: 'cover', src: url, alt: '' }), h('span', { text: name ? 'Cover picked for ' + name : 'Your own cover is ready' }),
       h('button', { type: 'button', 'aria-label': 'Remove the cover', text: 'Remove cover', onclick: clearCover }));
     coverPrev.hidden = false;
   }
@@ -1041,7 +1187,7 @@ window.GAMELOG_CONFIG = {
   if (rawgOn) {
     nameIn.setAttribute('role', 'combobox'); nameIn.setAttribute('aria-autocomplete', 'list'); nameIn.setAttribute('aria-controls', 'sugg'); nameIn.setAttribute('aria-expanded', 'false');
     nameIn.addEventListener('input', () => {
-      if (pickedCover && nameIn.value.trim() !== lastPickedName) clearCover();
+      if (pickedCover && !pickedCustom && nameIn.value.trim() !== lastPickedName) clearCover();
       clearTimeout(suggTimer);
       const t = nameIn.value.trim();
       if (t.length < 2) { suggSeq++; return closeSugg(); }
@@ -1059,6 +1205,11 @@ window.GAMELOG_CONFIG = {
     nameIn.addEventListener('blur', () => setTimeout(closeSugg, 150));
   }
 
+  $('own-cover').addEventListener('click', () => pickFile((file) => {
+    say('Preparing your cover…');
+    fileToCover(file).then((data) => { say(''); pickedCover = data; pickedCustom = true; lastPickedName = ''; showCover(data, ''); })
+      .catch(() => say('That file could not be used as a cover. Try a JPG or PNG picture.'));
+  }));
   $('add-form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const name = $('g-name').value.trim(), rating = pickedStars, note = $('g-note').value.trim(), year = parseInt($('g-year').value, 10);
@@ -1178,17 +1329,17 @@ window.GAMELOG_CONFIG = {
   $('sort').addEventListener('change', () => renderGames(false));
 
   const waitTimer = setTimeout(() => setLive('wait', 'Still connecting…'), 10000);
-  const onFail = () => { clearTimeout(waitTimer); setLive('off', 'Lost connection'); };
+  const onFail = () => { dataReadyResolve(); clearTimeout(waitTimer); setLive('off', 'Lost connection'); };
   const settle = (snap) => { if (!snap.metadata.fromCache) { clearTimeout(waitTimer); setLive('ok', 'Live'); } };
 
   db.collection('games').onSnapshot((snap) => {
     settle(snap);
     const next = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((g) => g.name != null && Number.isFinite(Number(g.rating)))
-      .map((g) => ({ ...g, rating: toStars(g.rating), year: toYear(g.year), agoty: g.agoty === true, cover: (typeof g.cover === 'string' && /^https:\/\/media\.rawg\.io\//.test(g.cover)) ? g.cover : '', podium: PLACES.includes(g.podium) ? g.podium : '', agotyPos: Number.isFinite(Number(g.agotyPos)) ? Number(g.agotyPos) : 0 }));
+      .map((g) => ({ ...g, rating: toStars(g.rating), year: toYear(g.year), agoty: g.agoty === true, cover: isCoverUrl(g.cover) ? g.cover : '', podium: PLACES.includes(g.podium) ? g.podium : '', agotyPos: Number.isFinite(Number(g.agotyPos)) ? Number(g.agotyPos) : 0 }));
     const sig = next.map((g) => [g.id, g.name, g.rating, g.year, g.agoty, g.agotyPos, g.podium, g.cover, g.note || ''].join('\u0001')).sort().join('\u0002');
     if (sig === lastSig) return;
     lastSig = sig;
-    const apply = () => { games = next; renderStats(); renderTicker(); renderGames(true); renderAgoty(true); renderLast(true); if (hasST) ScrollTrigger.refresh(); };
+    const apply = () => { dataReadyResolve(); games = next; renderStats(); renderTicker(); renderGames(true); renderAgoty(true); renderLast(true); if (hasST) ScrollTrigger.refresh(); };
     const gone = games.filter((g) => !next.some((n) => n.id === g.id));
     if (fx && introDone && gone.length) {
       const els = gone.map((g) => $('games').querySelector('[data-id="' + CSS.escape(g.id) + '"]')).filter(Boolean);
