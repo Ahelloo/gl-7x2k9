@@ -143,9 +143,10 @@ ul{list-style:none;margin:0;padding:0}
 /* A.G.O.T.Y: one card per year with that year's best five */
 .agoty-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding-top:8px}
 .star-wrap{position:relative;display:grid;place-items:center;min-height:clamp(6rem,20vw,11rem);padding:0 2rem}
-.agoty-star{font-size:clamp(5rem,18vw,10rem);line-height:1;filter:drop-shadow(0 0 28px rgba(232,196,106,.55));user-select:none}
+.agoty-star{position:relative;font-size:clamp(5rem,18vw,10rem);line-height:1;user-select:none;will-change:transform,opacity}
+.star-wrap::before{content:"";position:absolute;width:min(70vw,26rem);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(232,196,106,.38),rgba(232,196,106,.1) 45%,transparent 68%);pointer-events:none;opacity:.7}
 .agoty-title{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;margin:0;font-family:var(--font-d);font-weight:700;font-size:clamp(2rem,6.4vw,3.8rem);letter-spacing:.04em;line-height:1.05;text-transform:none;color:var(--gold)}
-.ch{display:inline-block;margin:0 .025em;background:linear-gradient(100deg,#c98a12 0%,#ffd23f 22%,#fff6c2 38%,#ffd23f 52%,#f0a30a 78%,#c98a12 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(232,196,106,.35))}
+.ch{display:inline-block;margin:0 .025em;background:linear-gradient(100deg,#c98a12 0%,#ffd23f 22%,#fff6c2 38%,#ffd23f 52%,#f0a30a 78%,#c98a12 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;will-change:transform,opacity}
 .ch.sp{width:.3em}
 .last-title{margin:0;font-family:var(--font-d);font-weight:700;font-size:clamp(1.7rem,5vw,3rem);letter-spacing:.03em;line-height:1.05;text-transform:none;background:linear-gradient(100deg,#c98a12 0%,#ffd23f 25%,#fff6c2 40%,#ffd23f 55%,#f0a30a 80%,#c98a12 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
 .trophy{font-size:clamp(3rem,10vw,5rem);line-height:1;filter:drop-shadow(0 0 22px rgba(232,196,106,.5));user-select:none}
@@ -162,7 +163,7 @@ ul{list-style:none;margin:0;padding:0}
 #loader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;color:var(--fg);animation:ldFail .01s linear 9s forwards}
 @keyframes ldFail{to{visibility:hidden;pointer-events:none}}
 .ld-half{position:absolute;left:0;right:0;height:50.5%;background:radial-gradient(60rem 30rem at 50% 50%,#0f2218,var(--bg) 70%);transition:transform .85s cubic-bezier(.76,0,.24,1)}
-.ld-half.top{top:0}.ld-half.bot{bottom:0}
+.ld-half.up{top:0}.ld-half.down{bottom:0}
 .ld-glow{position:absolute;width:min(70vw,34rem);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(232,196,106,.22),rgba(126,224,181,.08) 45%,transparent 70%);filter:blur(10px);animation:ldBreath 3.6s ease-in-out infinite;transition:opacity .5s}
 @keyframes ldBreath{50%{transform:scale(1.18);opacity:.75}}
 .ld-inner{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;padding:24px;text-align:center;transition:opacity .35s ease,transform .55s cubic-bezier(.5,0,.2,1)}
@@ -187,8 +188,8 @@ ul{list-style:none;margin:0;padding:0}
 @keyframes ldFill{to{transform:scaleX(1)}}
 #loader.done .ld-inner{opacity:0;transform:scale(1.1) translateY(-14px)}
 #loader.done .ld-glow{opacity:0}
-#loader.done .ld-half.top{transform:translateY(-101%)}
-#loader.done .ld-half.bot{transform:translateY(101%)}
+#loader.done .ld-half.up{transform:translateY(-101%)}
+#loader.done .ld-half.down{transform:translateY(101%)}
 #loader.done{pointer-events:none}
 @media (prefers-reduced-motion:reduce){#loader *{animation:none!important;transition-duration:.01s!important}.ld-l,.ld-tag,.ld-bar{opacity:1}.ld-bar i{transform:none}}
 
@@ -201,6 +202,33 @@ ul{list-style:none;margin:0;padding:0}
 .cover-tools button,.cpick .crow button{padding:6px 14px;font-size:.82rem}
 .cpick input[type=url]{width:min(100%,20rem)}
 .cpick .crow+.crow{padding-top:2px}
+/* ---------- Alolo status ---------- */
+.top{position:relative;z-index:30;flex-wrap:wrap}
+.alolo{position:relative;display:inline-flex;align-items:center;gap:10px;padding:5px 6px 5px 16px;border-radius:999px;font-family:var(--font-m);font-size:.78rem;color:var(--muted)}
+.alolo[hidden]{display:none}
+.al-label{letter-spacing:.14em;text-transform:uppercase;font-size:.64rem}
+.al-btn{display:inline-flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--fg);font:inherit;font-size:.84rem;font-weight:600;cursor:pointer;transition:background .25s,border-color .25s}
+.al-btn:not(:disabled):hover{background:rgba(255,255,255,.09);border-color:rgba(238,245,239,.28)}
+.al-btn:disabled{cursor:default;opacity:1}
+.al-caret{font-size:.7rem;opacity:.7}
+.al-dot{--c:#4ade80;--d:1.8s;position:relative;flex:none;width:11px;height:11px;border-radius:50%;background:var(--c);color:var(--c);box-shadow:0 0 10px 1px var(--c);animation:alPulse var(--d) ease-in-out infinite}
+.al-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--c);opacity:0;animation:alRing var(--d) ease-out infinite}
+.al-dot[data-s="awake"]{--c:#4ade80;--d:1.6s}
+.al-dot[data-s="sleeping"]{--c:#60a5fa;--d:3.4s}
+.al-dot[data-s="college"]{--c:#f87171;--d:1.1s}
+.al-dot[data-s="resting"]{--c:#fbbf24;--d:2.4s}
+.al-dot[data-s="none"]{--c:#8aa196;box-shadow:none;animation:none}
+.al-dot[data-s="none"]::after{display:none}
+@keyframes alPulse{50%{transform:scale(1.2);box-shadow:0 0 18px 5px var(--c)}}
+@keyframes alRing{0%{transform:scale(.6);opacity:.8}100%{transform:scale(2.2);opacity:0}}
+.al-menu{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);z-index:60;list-style:none;margin:0;padding:6px;min-width:13rem;background:var(--bg2);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.al-menu[hidden]{display:none}
+.al-item{display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--fg);font:inherit;font-size:.88rem;text-align:left;cursor:pointer}
+.al-item:hover{background:rgba(126,224,181,.12)}
+@media (max-width:720px){.alolo{order:3;flex:1 1 100%;justify-content:center}}
+@media (prefers-reduced-motion:reduce){.al-dot,.al-dot::after{animation:none}}
+/* A.G.O.T.Y entrance: hidden until it plays, so there is no flash */
+.fx-on #agoty .agoty-head:not(.played) #agoty-star,.fx-on #agoty .agoty-head:not(.played) .ch,.fx-on #agoty .agoty-head:not(.played) .hint{opacity:0}
 .edit select{width:auto;padding:6px 10px}
 .qm{display:inline-flex;align-items:center;justify-content:center;width:1.5rem;height:1.5rem;padding:0;border:0;background:none;border-radius:6px;font-size:1.35rem;font-weight:700;line-height:1;color:var(--star-off);cursor:default;transition:color .25s,text-shadow .25s}
 .qm.on{color:#ff8f7a;text-shadow:0 0 10px rgba(255,143,122,.55)}
@@ -244,8 +272,9 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
   .ticker ul{animation:tick var(--dur,40s) linear infinite}
   .ticker:hover ul{animation-play-state:paused}
   @keyframes tick{to{transform:translateX(-50%)}}
-  .agoty-star{animation:starglow 3s ease-in-out infinite alternate}
-  @keyframes starglow{to{filter:drop-shadow(0 0 54px rgba(232,196,106,.9))}}
+  .star-wrap::before{animation:starhalo 3s ease-in-out infinite alternate}
+  @keyframes starhalo{to{opacity:1;transform:scale(1.14)}}
+  .agoty-head:not(.settled) .ch{animation-play-state:paused}
   .ch{animation:shine 6s linear infinite;animation-delay:calc(var(--i) * -.4s)}
   .last-title{animation:shine 7s linear infinite}
   @keyframes shine{to{background-position:-300% 0}}
@@ -257,7 +286,7 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
 
 </head><body>
 <div id="loader" aria-hidden="true">
-  <div class="ld-half top"></div><div class="ld-half bot"></div>
+  <div class="ld-half up"></div><div class="ld-half down"></div>
   <div class="ld-glow"></div>
   <div class="ld-inner">
     <div class="ld-star-wrap"><div class="ld-orbit"><i></i></div><div class="ld-orbit b"><i></i></div><div class="ld-star">🌟</div></div>
@@ -271,6 +300,11 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
 <div class="wrap">
   <div class="top">
     <div class="brand"><i></i>Game Log</div>
+    <div class="alolo glass" id="alolo" hidden>
+      <span class="al-label">Alolo Status</span>
+      <button class="al-btn" id="al-btn" type="button" aria-haspopup="menu" aria-expanded="false" disabled><span class="al-dot" id="al-dot" data-s="none"></span><span id="al-text">Awake</span><span class="al-caret" id="al-caret" hidden>▾</span></button>
+      <ul class="al-menu" id="al-menu" role="menu" hidden></ul>
+    </div>
     <span class="live glass" id="live" data-state="wait"><span class="dot"></span><span id="live-text">Connecting</span></span>
   </div>
 
@@ -503,6 +537,7 @@ window.GAMELOG_CONFIG = {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fx = !!window.gsap && !reduce;
   const hasST = fx && !!window.ScrollTrigger;
+  if (hasST) document.documentElement.classList.add('fx-on');
   if (hasST) gsap.registerPlugin(ScrollTrigger);
 
   let games = [], logs = [], isEditor = false, busy = false, armedId = null, armTimer = null, pickedStars = null, lastSig = null;
@@ -680,42 +715,42 @@ window.GAMELOG_CONFIG = {
   let agotyPlaying = false;
   function burstStar(wrap) {
     const colors = ['#e8c46a', '#d9f27a', '#ffffff', '#7ee0b5'];
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 22; i++) {
       const sp = h('i', { class: 'spark' });
       sp.style.left = '50%'; sp.style.top = '50%'; sp.style.background = colors[i % colors.length];
       if (i % 3 === 0) { sp.style.width = '10px'; sp.style.height = '10px'; sp.style.margin = '-5px 0 0 -5px'; }
       wrap.append(sp);
-      const a = (i / 34) * Math.PI * 2 + Math.random() * .3, d = 110 + Math.random() * 130;
-      gsap.fromTo(sp, { x: 0, y: 0, scale: 1, opacity: 1 }, { x: Math.cos(a) * d, y: Math.sin(a) * d, scale: 0, opacity: 0, duration: 1 + Math.random() * .7, ease: 'power3.out', immediateRender: false, onComplete: () => sp.remove() });
+      const a = (i / 22) * Math.PI * 2 + Math.random() * .3, d = 100 + Math.random() * 110;
+      gsap.fromTo(sp, { x: 0, y: 0, scale: 1, opacity: 1 }, { x: Math.cos(a) * d, y: Math.sin(a) * d, scale: 0, opacity: 0, duration: .8 + Math.random() * .5, ease: 'power3.out', immediateRender: false, onComplete: () => sp.remove() });
     }
-    [0, .18, .36].forEach((dl) => {
+    [0, .14].forEach((dl) => {
       const ring = h('i', { class: 'ring' }); ring.style.left = '50%'; ring.style.top = '50%'; wrap.append(ring);
-      gsap.fromTo(ring, { scale: .3, opacity: .9 }, { scale: 9, opacity: 0, duration: 1.3, delay: dl, ease: 'power2.out', immediateRender: false, onComplete: () => ring.remove() });
+      gsap.fromTo(ring, { scale: .3, opacity: .9 }, { scale: 8, opacity: 0, duration: 1, delay: dl, ease: 'power2.out', immediateRender: false, onComplete: () => ring.remove() });
     });
   }
   function playAgotyEntrance() {
     if (!fx || agotyPlaying) return;
-    const star = $('agoty-star'), title = $('agoty-title'), hint = document.querySelector('.agoty-head .hint');
+    const star = $('agoty-star'), title = $('agoty-title'), head = document.querySelector('#agoty .agoty-head'), hint = head && head.querySelector('.hint');
     if (!star || !title || !hint) return;
     agotyPlaying = true;
     const chars = [...title.querySelectorAll('.ch')];
     gsap.killTweensOf([star, title, hint, ...chars]);
-    const tl = gsap.timeline({ onComplete: () => {
-      agotyPlaying = false;
-      gsap.to(star, { y: -12, rotate: 7, duration: 2.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    head.classList.add('played');
+    const tl = gsap.timeline({ defaults: { overwrite: 'auto' }, onComplete: () => {
+      agotyPlaying = false; head.classList.add('settled');
+      gsap.to(star, { y: -10, rotate: 6, duration: 2.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     } });
-    tl.fromTo(star, { scale: 0, rotate: -540, y: 120, opacity: 0 }, { scale: 1, rotate: 0, y: 0, opacity: 1, duration: 1.5, ease: 'elastic.out(1,.55)' })
-      .add(() => burstStar(star.parentElement), .45)
-      .fromTo(chars, { opacity: 0, y: 34, scale: .6 }, { opacity: 1, y: 0, scale: 1, duration: 1.3, stagger: .17, ease: 'power3.out', clearProps: 'transform,opacity' }, .8)
-      .fromTo(hint, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .8, ease: 'expo.out' }, 2.6)
-      .fromTo('#agoty', { boxShadow: '0 0 0 rgba(232,196,106,0)' }, { boxShadow: '0 0 90px rgba(232,196,106,.28)', duration: .6, yoyo: true, repeat: 1, ease: 'sine.inOut', clearProps: 'boxShadow' }, .4);
+    tl.fromTo(star, { scale: .4, rotate: -90, y: 36, opacity: 0 }, { scale: 1, rotate: 0, y: 0, opacity: 1, duration: .6, ease: 'expo.out', force3D: true })
+      .add(() => burstStar(star.parentElement), .08)
+      .fromTo(chars, { opacity: 0, y: 26, scale: .92 }, { opacity: 1, y: 0, scale: 1, duration: .55, stagger: .03, ease: 'expo.out', force3D: true, clearProps: 'transform,opacity' }, .06)
+      .fromTo(hint, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .45, ease: 'power3.out', clearProps: 'transform' }, .3);
   }
   function setupScrollFx() {
     if (!hasST) return;
     gsap.utils.toArray('.panel, .ticker, footer').forEach((el) => {
-      gsap.from(el, { y: 50, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 94%', once: true } });
+      gsap.from(el, { y: 36, opacity: 0, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 94%', once: true } });
     });
-    ScrollTrigger.create({ trigger: '#agoty', start: 'top 80%', end: 'bottom 10%', onEnter: playAgotyEntrance, onEnterBack: playAgotyEntrance });
+    ScrollTrigger.create({ trigger: '#agoty', start: 'top 92%', end: 'bottom 10%', onEnter: playAgotyEntrance, onEnterBack: playAgotyEntrance });
     gsap.to('#progress', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: .3 } });
     gsap.to('h1', { y: -50, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
     setTimeout(() => ScrollTrigger.refresh(), 600);
@@ -965,6 +1000,7 @@ window.GAMELOG_CONFIG = {
       sp.style.setProperty('--i', String(i++));
       t.append(sp);
     }
+    if (!fx) { const hd = t.closest('.agoty-head'); if (hd) hd.classList.add('settled'); }
   }
 
   /* ---------- start ---------- */
@@ -1331,6 +1367,36 @@ window.GAMELOG_CONFIG = {
   const waitTimer = setTimeout(() => setLive('wait', 'Still connecting…'), 10000);
   const onFail = () => { dataReadyResolve(); clearTimeout(waitTimer); setLive('off', 'Lost connection'); };
   const settle = (snap) => { if (!snap.metadata.fromCache) { clearTimeout(waitTimer); setLive('ok', 'Live'); } };
+
+  /* ---------- Alolo status ---------- */
+  const AL = { awake: 'Awake', sleeping: 'Sleeping', college: 'College☹️', resting: 'Resting' };
+  const alBox = $('alolo'), alBtn = $('al-btn'), alDot = $('al-dot'), alText = $('al-text'), alMenu = $('al-menu'), alCaret = $('al-caret');
+  let alState = null, alFirst = true;
+  function closeAl() { alMenu.hidden = true; alBtn.setAttribute('aria-expanded', 'false'); }
+  function alRender(state, animate) {
+    if (!AL[state]) { alBox.hidden = false; alText.textContent = isEditor ? 'Set status' : 'Not set yet'; alDot.dataset.s = 'none'; return; }
+    alBox.hidden = false; alText.textContent = AL[state]; alDot.dataset.s = state;
+    if (animate && fx) gsap.fromTo(alBtn, { scale: .88 }, { scale: 1, duration: .55, ease: 'back.out(2.5)', clearProps: 'transform' });
+  }
+  if (isEditor) {
+    alBtn.disabled = false; alCaret.hidden = false; alBox.hidden = false;
+    Object.keys(AL).forEach((k) => {
+      const b = h('button', { type: 'button', role: 'menuitem', class: 'al-item' }, h('span', { class: 'al-dot', 'data-s': k }), h('span', { text: AL[k] }));
+      b.addEventListener('click', () => { closeAl(); db.doc('status/alolo').set({ state: k, updatedAt: Date.now() }).catch(() => say('Could not change the status.')); });
+      alMenu.append(h('li', { role: 'none' }, b));
+    });
+    alBtn.addEventListener('click', () => { const open = alMenu.hidden; alMenu.hidden = !open; alBtn.setAttribute('aria-expanded', String(open)); });
+    document.addEventListener('click', (ev) => { if (!alBox.contains(ev.target)) closeAl(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeAl(); });
+  }
+  db.collection('status').onSnapshot((snap) => {
+    let st = null;
+    snap.docs.forEach((d) => { if (d.id === 'alolo') st = (d.data() || {}).state; });
+    const changed = !alFirst && st !== alState;
+    alState = st; alRender(st, changed);
+    if (changed && !isEditor && AL[st]) toast('Alolo is now ' + AL[st]);
+    alFirst = false;
+  }, () => { alRender(null, false); });
 
   db.collection('games').onSnapshot((snap) => {
     settle(snap);
