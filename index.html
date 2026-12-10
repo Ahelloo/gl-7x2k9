@@ -416,6 +416,7 @@ window.GAMELOG_CONFIG = {
     apiKey: 'AIzaSyCeQs1LJeK5MW1fkULJFmTJ7t_EUZdms1I',
     authDomain: 'games-logs.firebaseapp.com',
     projectId: 'games-logs',
+    messagingSenderId: '203205160510',
     appId: '1:203205160510:web:2ace18264b05d8bb502b6f'
   }
 };
@@ -1480,7 +1481,7 @@ window.GAMELOG_CONFIG = {
     btn.addEventListener('click', async () => {
       if (needInstall) { toast('First tap Share, then Add to Home Screen, and open it from there.'); return; }
       try { lsGet() === 'on' && Notification.permission === 'granted' ? await turnOff() : await turnOn(); }
-      catch (e) { toast('Notifications failed on this device.'); }
+      catch (e) { toast('Notifications failed: ' + String((e && (e.code || e.message)) || e).slice(0, 90)); }
     });
     /* keep the saved token fresh each visit */
     if (!needInstall && lsGet() === 'on' && Notification.permission === 'granted') {
