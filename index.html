@@ -269,6 +269,8 @@ ul{list-style:none;margin:0;padding:0}
 .mvs{display:inline-flex;gap:4px}
 .mv{padding:2px 7px;font-size:.62rem;border-radius:6px}
 footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px}
+.bell{position:fixed;z-index:39;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--fg);font:500 .85rem var(--font-b);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
+.bell.on{border-color:var(--accent);color:var(--accent)}
 .toast{position:fixed;z-index:40;left:50%;translate:-50% 0;bottom:calc(20px + env(safe-area-inset-bottom,0px));max-width:min(26rem,calc(100% - 32px));
   background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:999px;font-size:.9rem;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 @media (prefers-reduced-motion:no-preference){
@@ -402,11 +404,14 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script>
 /* ===== SETUP: paste your Firebase details here (see the steps in the chat). Leave as is to run in local-only mode. ===== */
 window.GAMELOG_CONFIG = {
   ownerEmail: 'am01005555425@gmail.com',
   rawgKey: '613caae60b5042f99a69704bf20cece3',
+  pushUrl: 'https://agotypush.am01005555425.workers.dev', /* the Cloudflare Worker address */
+  vapidKey: 'BMIk58_5cmt6xKGt5bxEYouM7788kXEUzrIoiZfp0edmi4jRodqH0O9eSA-4fyFu7Rqdt88tizJsk2URAQwUck8', /* Firebase console > Project settings > Cloud Messaging > Web Push certificates */
   firebase: {
     apiKey: 'AIzaSyCeQs1LJeK5MW1fkULJFmTJ7t_EUZdms1I',
     authDomain: 'games-logs.firebaseapp.com',
@@ -904,13 +909,6 @@ window.GAMELOG_CONFIG = {
       list.forEach((g, i) => {
         const li = h('li', { class: 'rank r' + (i + 1), 'data-key': y + ':' + g.id },
           h('span', { class: 'rn', text: String(i + 1) }), h('span', { class: 'rname' }, coverImg(g.cover), g.name), h('span', { class: 'rstars', text: starsText(g.rating) }));
-        if (isEditor) {
-          const up = h('button', { type: 'button', class: 'mv', 'aria-label': 'Move ' + g.name + ' up', text: '▲', onclick: () => moveAgoty(g, -1) });
-          const dn = h('button', { type: 'button', class: 'mv', 'aria-label': 'Move ' + g.name + ' down', text: '▼', onclick: () => moveAgoty(g, 1) });
-          if (i === 0) up.disabled = true;
-          if (i === list.length - 1) dn.disabled = true;
-          li.append(h('span', { class: 'mvs' }, up, dn));
-        }
         ol.append(li);
       });
       box.append(h('article', { class: 'ycard glass' + (isEditor ? ' ed' : '') },
@@ -1091,7 +1089,13 @@ window.GAMELOG_CONFIG = {
     try { await fn(); } catch (e) { say('Could not save that change: ' + (e && e.message ? e.message : 'unknown error') + '. Try again.'); }
     finally { busy = false; }
   }
-  const logAdd = (entry) => db.collection('log').add({ ...entry, ts: Date.now() });
+  /* Ask the Cloudflare sender to push a notification to everyone who turned the bell on (owner only). */
+  const pushOwner = (title, text) => {
+    const u = (window.GAMELOG_CONFIG || {}).pushUrl, cu = window.firebase && firebase.auth && firebase.auth().currentUser;
+    if (!u || /PASTE/.test(u) || !cu) return;
+    cu.getIdToken().then((t) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ title, body: text }) })).catch(() => {});
+  };
+  const logAdd = (entry) => { try { pushOwner('A.G.O.T.Y', describe(entry)); } catch (e) {} return db.collection('log').add({ ...entry, ts: Date.now() }); };
 
 
   /* ---------- game suggestions from RAWG ---------- */
@@ -1391,7 +1395,7 @@ window.GAMELOG_CONFIG = {
     alBtn.disabled = false; alCaret.hidden = false; alBox.hidden = false;
     Object.keys(AL).forEach((k) => {
       const b = h('button', { type: 'button', role: 'menuitem', class: 'al-item' }, h('span', { class: 'al-dot', 'data-s': k }), h('span', { text: AL[k] }));
-      b.addEventListener('click', () => { closeAl(); db.doc('status/alolo').set({ state: k, updatedAt: Date.now() }).catch(() => say('Could not change the status.')); });
+      b.addEventListener('click', () => { closeAl(); if (k !== alState) pushOwner('Alolo status', 'Alolo is now ' + AL[k]); db.doc('status/alolo').set({ state: k, updatedAt: Date.now() }).catch(() => say('Could not change the status.')); });
       alMenu.append(h('li', { role: 'none' }, b));
     });
     alBtn.addEventListener('click', () => { const open = alMenu.hidden; alMenu.hidden = !open; alBtn.setAttribute('aria-expanded', String(open)); });
@@ -1437,6 +1441,52 @@ window.GAMELOG_CONFIG = {
     }
     for (const d of snap.docs) seenLogs.add(d.id);
   }, onFail);
+
+  /* ---- Push notifications for viewers (works with the site closed once installed on the home screen) ---- */
+  (function setupPush() {
+    const vapid = (window.GAMELOG_CONFIG || {}).vapidKey;
+    if (isEditor || !vapid || /PASTE/.test(vapid) || !window.firebase || !firebase.messaging) return;
+    const ua = navigator.userAgent || '';
+    const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    const lsGet = () => { try { return localStorage.getItem('gl-push'); } catch (e) { return null; } };
+    const lsSet = (v) => { try { v ? localStorage.setItem('gl-push', v) : localStorage.removeItem('gl-push'); } catch (e) {} };
+    const needInstall = ios && !standalone;
+    if (!needInstall && !('Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window)) return;
+    const btn = h('button', { type: 'button', class: 'bell', text: '🔔 Notify me' });
+    document.body.append(btn);
+    const paint = (on) => { btn.classList.toggle('on', on); btn.textContent = on ? '🔔 Notifications on' : '🔔 Notify me'; };
+    paint(lsGet() === 'on' && typeof Notification !== 'undefined' && Notification.permission === 'granted');
+    async function getTok() {
+      const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+      await navigator.serviceWorker.ready;
+      return firebase.messaging().getToken({ vapidKey: vapid, serviceWorkerRegistration: reg });
+    }
+    async function turnOn() {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { toast('Notifications are blocked. Allow them in your device settings.'); return; }
+      const tok = await getTok();
+      if (!tok) { toast('Could not turn on notifications.'); return; }
+      await db.collection('pushTokens').doc(tok).set({ ts: Date.now(), ua: ua.slice(0, 120) });
+      lsSet('on'); try { localStorage.setItem('gl-push-tok', tok); } catch (e) {}
+      paint(true); toast('Notifications on');
+    }
+    async function turnOff() {
+      let tok = null; try { tok = localStorage.getItem('gl-push-tok'); } catch (e) {}
+      try { if (tok) await db.collection('pushTokens').doc(tok).delete(); await firebase.messaging().deleteToken(); } catch (e) {}
+      lsSet(null); try { localStorage.removeItem('gl-push-tok'); } catch (e) {}
+      paint(false); toast('Notifications off');
+    }
+    btn.addEventListener('click', async () => {
+      if (needInstall) { toast('First tap Share, then Add to Home Screen, and open it from there.'); return; }
+      try { lsGet() === 'on' && Notification.permission === 'granted' ? await turnOff() : await turnOn(); }
+      catch (e) { toast('Notifications failed on this device.'); }
+    });
+    /* keep the saved token fresh each visit */
+    if (!needInstall && lsGet() === 'on' && Notification.permission === 'granted') {
+      getTok().then((tok) => { if (tok) { db.collection('pushTokens').doc(tok).set({ ts: Date.now(), ua: ua.slice(0, 120) }); try { localStorage.setItem('gl-push-tok', tok); } catch (e) {} } }).catch(() => {});
+    }
+  })();
 
   renderStats(); renderGames(false); renderAgoty(false); renderLast(false);
 })();
