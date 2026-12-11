@@ -184,6 +184,43 @@ ul{list-style:none;margin:0;padding:0}
 .lp-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .lp-note{margin:0;color:var(--dim);font-size:.8rem}
 .lp-thumbs .lp-note{grid-column:1/-1}
+/* rounds */
+.lp-own{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;color:var(--dim);font-size:.85rem}
+.lp-own:empty{display:none}
+.lp-wait{align-self:center;padding:12px 26px;border-color:var(--gold);background:rgba(232,196,106,.12);color:var(--gold);font-weight:600}
+.lp-wait[data-mode=queue]{animation:lpPulse 2s ease-in-out infinite}
+@keyframes lpPulse{50%{box-shadow:0 0 28px rgba(232,196,106,.4)}}
+.lp-badge{position:absolute;top:10px;left:10px;z-index:3;padding:6px 12px;border-radius:999px;background:rgba(5,11,8,.85);border:1px solid var(--line);font-weight:700;font-size:.8rem;letter-spacing:.04em}
+.lp-badge.gold{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+.lp-act{position:absolute;top:10px;left:10px;z-index:3;padding:7px 14px;font-size:.8rem;background:rgba(5,11,8,.85)}
+.lp-act.gold{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+.lp-card.out:not(.win)::after,.st-card.out::after{content:'';position:absolute;inset:0;background:rgba(5,11,8,.62);z-index:2;pointer-events:none}
+.lp-card.out:not(.win) img{filter:grayscale(.8)}
+.lp-card.win{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 60px rgba(232,196,106,.45)}
+.lp-card.finalist{border-color:var(--accent)}
+.rplace{margin-left:10px;color:var(--gold);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;white-space:nowrap}
+.jump-live.has-new::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--gold);animation:lpPulse 1.6s ease-in-out infinite}
+.lp-stage{position:fixed;inset:0;z-index:62;background:radial-gradient(ellipse at 50% 25%,#16352a 0,#050b08 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:60px 16px 28px;overflow:auto}
+.lp-stage:not([hidden]){animation:stIn .5s ease}
+@keyframes stIn{from{opacity:0}}
+.st-title{font:700 clamp(1.8rem,5vw,3.4rem) var(--font-d);color:var(--gold);letter-spacing:.06em;text-align:center}
+.st-sub{color:var(--muted);font-size:clamp(1rem,2.2vw,1.4rem);text-align:center}
+.st-cards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;width:100%;max-width:1250px}
+.st-card{position:relative;width:clamp(120px,17vw,210px);aspect-ratio:3/4;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--bg2);transition:transform .25s,box-shadow .25s}
+.st-cards.final .st-card{width:clamp(150px,30vw,300px)}
+.st-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.st-card .lp-letter{position:absolute;inset:0;display:grid;place-items:center;font:700 4rem var(--font-d);color:var(--dim)}
+.st-card .lp-name{position:absolute;left:0;right:0;bottom:0;padding:36px 12px 12px;background:linear-gradient(to top,rgba(5,11,8,.95),rgba(5,11,8,0));font:700 clamp(.9rem,1.5vw,1.2rem)/1.15 var(--font-d);overflow-wrap:anywhere}
+.st-card.spot{transform:scale(1.08);box-shadow:0 0 0 3px var(--gold),0 0 40px rgba(232,196,106,.6);z-index:1}
+.st-card.hit{transform:scale(1.06);box-shadow:0 0 0 3px var(--bad),0 0 40px rgba(255,138,122,.5)}
+.st-card.win{transform:scale(1.1);box-shadow:0 0 0 3px var(--gold),0 0 80px rgba(232,196,106,.7);animation:winPulse 1.4s ease-in-out infinite;z-index:1}
+@keyframes winPulse{50%{box-shadow:0 0 0 3px var(--gold),0 0 120px rgba(232,196,106,.9)}}
+.st-count{font:700 clamp(4rem,14vw,9rem)/1 var(--font-d);min-height:1em}
+.st-count.pop{animation:cntPop .9s ease-out}
+@keyframes cntPop{from{transform:scale(1.6);opacity:0}}
+.st-skip{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:3}
+.spark{position:fixed;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--gold);pointer-events:none;z-index:64}
+@media (prefers-reduced-motion:reduce){.st-card.win{animation:none}.st-count.pop{animation:none}}
 @media (max-width:1000px){.lp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:600px){.lp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-card:last-child:nth-child(odd){grid-column:1/-1;aspect-ratio:16/10}}
 @media (prefers-reduced-motion:reduce){.live-page,.live-page.open{transition:none}.live-page.open .lp-card{transition:none}}
@@ -437,9 +474,18 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
 <div class="live-page" id="live-page" aria-hidden="true" role="dialog" aria-label="A.G.O.T.Y LIVE">
   <div class="lp-in">
     <button type="button" class="lp-back" id="lp-back">← Back</button>
-    <div class="lp-head"><h2>🌟 A.G.O.T.Y <span id="lp-year"></span></h2><p>The 5 nominees</p></div>
+    <div class="lp-head"><h2>🌟 A.G.O.T.Y <span id="lp-year"></span></h2><p id="lp-sub">The 5 nominees</p></div>
+    <div class="lp-own" id="lp-own"></div>
+    <button type="button" class="lp-wait" id="lp-wait" hidden></button>
     <div class="lp-grid" id="lp-grid"></div>
   </div>
+</div>
+<div class="lp-stage" id="lp-stage" hidden role="dialog" aria-label="A.G.O.T.Y reveal">
+  <button type="button" class="st-skip" id="st-skip">Skip to results</button>
+  <div class="st-title" id="st-title"></div>
+  <div class="st-sub" id="st-sub"></div>
+  <div class="st-cards" id="st-cards"></div>
+  <div class="st-count" id="st-count" aria-live="polite"></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -599,7 +645,7 @@ window.GAMELOG_CONFIG = {
   if (hasST) document.documentElement.classList.add('fx-on');
   if (hasST) gsap.registerPlugin(ScrollTrigger);
 
-  let games = [], logs = [], isEditor = false, busy = false, armedId = null, armTimer = null, pickedStars = null, lastSig = null;
+  let games = [], logs = [], roundsData = {}, watching = false, skipFlag = false, isEditor = false, busy = false, armedId = null, armTimer = null, pickedStars = null, lastSig = null;
   let introDone = false, dataReadyResolve = null, agotyIntro = false, lastIntro = false, tickerSig = '';
   const dataReady = new Promise((r) => { dataReadyResolve = r; });
   const seenLogs = new Set(), known = new Set(), prevRating = new Map();
@@ -917,7 +963,7 @@ window.GAMELOG_CONFIG = {
         h('div', { class: 'ginfo' }, coverImg(g.cover), h('div', {}, h('div', { class: 'gname' }, g.name,
           g.year ? h('span', { class: 'yr', text: String(g.year) }) : (isEditor ? h('span', { class: 'yr none', text: 'no year' }) : null),
           g.agoty ? h('span', { class: 'yr gold', text: 'Nominee' }) : null,
-          g.podium ? h('span', { class: 'yr gold', text: PLACE_LABEL[g.podium] }) : null),
+          effPodium(g) ? h('span', { class: 'yr gold', text: PLACE_LABEL[effPodium(g)] }) : null),
           g.note ? h('div', { class: 'note', text: g.note }) : null)));
       if (isEditor) {
         const armed = armedId === g.id;
@@ -950,10 +996,11 @@ window.GAMELOG_CONFIG = {
     empty.textContent = isEditor ? 'No nominees yet. Use “Add as nominee” on a game in the list above.' : 'No nominees yet. Check back soon.';
     for (const y of years) {
       const list = byYear.get(y).slice().sort(byPos);
+      if (!isEditor && y === liveYear()) list.sort((a, b) => a.name.localeCompare(b.name));
       const ol = h('ol', { class: 'ranks' });
       list.forEach((g, i) => {
         const li = h('li', { class: 'rank r' + (i + 1), 'data-key': y + ':' + g.id },
-          h('span', { class: 'rname' }, coverImg(g.cover), g.name), h('span', { class: 'rstars', text: starsText(g.rating) }));
+          h('span', { class: 'rname' }, coverImg(g.cover), g.name, placeLabel(y, g.id) ? h('span', { class: 'rplace', text: placeLabel(y, g.id) }) : null), h('span', { class: 'rstars', text: starsText(g.rating) }));
         ol.append(li);
       });
       box.append(h('article', { class: 'ycard glass' + (isEditor ? ' ed' : '') },
@@ -992,27 +1039,210 @@ window.GAMELOG_CONFIG = {
   let lpModal = null;
   function closeLiveEditor() { if (lpModal) { lpModal.remove(); lpModal = null; } }
 
-  function renderLive() {
+  /* ===== Rounds (4 rounds: 5th, 4th, Third Place, then the Final) ===== */
+  const ORD = { 5: '5th', 4: '4th', 3: 'Third Place', 2: 'Runner-up', 1: 'Winner' };
+  const BADGE = { 5: '5th place', 4: '4th place', 3: 'Third Place', 2: 'Runner-up', 1: '🏆 Winner' };
+  const seenMem = {};
+  function getSeen(y) {
+    if (seenMem[y] != null) return seenMem[y];
+    let n = 0; try { n = parseInt(localStorage.getItem('gl-seen-' + y) || '0', 10) || 0; } catch (e) {}
+    return n;
+  }
+  function setSeen(y, n) { seenMem[y] = n; try { localStorage.setItem('gl-seen-' + y, String(n)); } catch (e) {} }
+  function liveYear() {
     const noms = games.filter((g) => g.agoty && g.year);
-    const y = noms.length ? Math.max(...noms.map((g) => g.year)) : null;
-    const list = noms.filter((g) => g.year === y).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 5);
+    return noms.length ? Math.max(...noms.map((g) => g.year)) : null;
+  }
+  function liveList(y) { return games.filter((g) => g.agoty && g.year === y).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 5); }
+  /* Steps this device is allowed to show: everything for the owner, only watched ones for viewers. */
+  function visibleSteps(y) { const st = roundsData[y] || []; return isEditor ? st : st.slice(0, getSeen(y)); }
+  function placeLabel(y, id) {
+    for (const s of visibleSteps(y)) { if (s.g === id) return ORD[s.p]; if (s.r === id) return ORD[2]; }
+    return '';
+  }
+  function effPodium(g) {
+    const st = roundsData[g.year];
+    if (!st || !st.length) return g.podium;
+    for (const s of visibleSteps(g.year)) {
+      if (s.g === g.id && s.p <= 3) return s.p === 1 ? 'winner' : s.p === 2 ? 'runner' : 'third';
+      if (s.r === g.id) return 'runner';
+    }
+    return '';
+  }
+  function renderAll() { renderAgoty(false); renderLast(false); renderGames(false); renderLive(); }
+
+  function renderLive() {
+    const y = liveYear(), isOwner = !!isEditor;
+    let list = y ? liveList(y) : [];
+    const total = y ? (roundsData[y] || []) : [];
+    const vis = y ? visibleSteps(y) : [];
+    const placeOf = new Map(); vis.forEach((s) => { placeOf.set(s.g, s.p); if (s.r) placeOf.set(s.r, 2); });
+    const done = vis.length >= 4;
+    if (done) list = list.slice().sort((a, b) => (placeOf.get(a.id) || 9) - (placeOf.get(b.id) || 9));
     $('lp-year').textContent = y || '';
+    $('lp-sub').textContent = !vis.length ? 'The 5 nominees' : done ? 'Final results' : vis.length === 3 ? 'The Final Round' : 'Round ' + (vis.length + 1) + ' of 4';
+    const seen = y ? getSeen(y) : 0;
+    $('jump-live').classList.toggle('has-new', !isOwner && !!y && total.length > seen);
+
+    /* owner tools */
+    const own = $('lp-own'); own.replaceChildren();
+    if (isOwner && y) {
+      if (total.length) own.append(h('button', { type: 'button', text: '↶ Undo last reveal', onclick: () => undoStep(y) }));
+      else if (list.length < 5) own.append(h('span', { text: 'Add 5 nominees on the main list to start the rounds.' }));
+      else own.append(h('span', { text: 'Rounds not started. Tap Eliminate on a card to reveal 5th place.' }));
+    }
+    /* watch / replay button */
+    const wb = $('lp-wait');
+    if (!y || !total.length || watching) wb.hidden = true;
+    else if (!isOwner && seen < total.length) {
+      const n = total.length - seen;
+      wb.hidden = false; wb.dataset.mode = 'queue'; wb.textContent = n + (n === 1 ? ' result is' : ' results are') + ' waiting. Watch the reveals';
+    } else { wb.hidden = false; wb.dataset.mode = 'replay'; wb.textContent = '↻ Watch the reveals again'; }
+
     const box = $('lp-grid'); box.replaceChildren();
     for (let i = 0; i < 5; i++) {
-      const g = list[i];
-      const card = h('div', { class: 'lp-card' + (g ? '' : ' empty'), style: '--i:' + i });
+      const g = list[i], p = g ? placeOf.get(g.id) : null;
+      const card = h('div', { class: 'lp-card' + (g ? '' : ' empty') + (p ? ' out' : '') + (p === 1 ? ' win' : '') + (g && !p && vis.length === 3 && !done ? ' finalist' : ''), style: '--i:' + i });
       if (g) {
         const pic = g.liveImg || bigImg(g.cover);
         if (pic) { const im = h('img', { src: pic, alt: '' }); im.addEventListener('error', () => im.remove()); card.append(im); }
         else card.append(h('span', { class: 'lp-letter', text: g.name.charAt(0).toUpperCase() }));
         card.append(h('div', { class: 'lp-name', text: g.name }));
         card._foot = g.liveVid;
-        if (isEditor) card.append(h('button', { type: 'button', class: 'lp-edit-btn', 'aria-label': 'Edit ' + g.name, title: 'Change picture or footage', text: '✎', onclick: () => openLiveEditor(g) }));
+        if (p) card.append(h('div', { class: 'lp-badge' + (p === 1 ? ' gold' : ''), text: BADGE[p] }));
+        else if (isOwner && list.length === 5 && total.length < 4) {
+          const fin = total.length === 3;
+          card.append(h('button', { type: 'button', class: 'lp-act' + (fin ? ' gold' : ''), text: fin ? 'Crown 🏆' : 'Eliminate', onclick: () => ownerStep(y, g, list) }));
+        }
+        if (isOwner) card.append(h('button', { type: 'button', class: 'lp-edit-btn', 'aria-label': 'Edit ' + g.name, title: 'Change picture or footage', text: '✎', onclick: () => openLiveEditor(g) }));
       } else card.textContent = '?';
       box.append(card);
     }
     attachFootage();
   }
+
+  async function ownerStep(y, g, list) {
+    const cur = (roundsData[y] || []).slice();
+    if (cur.length >= 4) return;
+    const r = cur.length + 1, fin = r === 4;
+    const gone = new Set(); cur.forEach((s) => { gone.add(s.g); if (s.r) gone.add(s.r); });
+    const remain = list.filter((x) => !gone.has(x.id));
+    let step;
+    if (fin) { const other = remain.find((x) => x.id !== g.id); if (!other) return; step = { g: g.id, p: 1, r: other.id }; }
+    else step = { g: g.id, p: 6 - r };
+    if (!confirm(fin ? 'Crown ' + g.name + ' as the ' + y + ' A.G.O.T.Y winner? ' + remain.find((x) => x.id !== g.id).name + ' becomes Runner-up.' : 'Round ' + r + ': eliminate ' + g.name + '? It finishes ' + ORD[step.p] + '.')) return;
+    cur.push(step);
+    try { await db.doc('rounds/' + y).set({ steps: cur, updatedAt: Date.now() }); await logAdd({ type: 'round', round: r, year: y }); }
+    catch (e) { toast('Could not save. Are you signed in as owner?'); }
+  }
+  async function undoStep(y) {
+    const cur = (roundsData[y] || []).slice(); if (!cur.length) return;
+    if (!confirm('Undo the last reveal? Viewers who already watched it will lose it too.')) return;
+    cur.pop();
+    try { await db.doc('rounds/' + y).set({ steps: cur, updatedAt: Date.now() }); toast('Last reveal undone'); }
+    catch (e) { toast('Could not save. Are you signed in as owner?'); }
+  }
+
+  /* ---- reveal stage ---- */
+  const skipRes = [];
+  function wait(ms) {
+    return new Promise((res) => {
+      if (skipFlag) { res(); return; }
+      let t; const done = () => { clearTimeout(t); res(); };
+      t = setTimeout(done, ms); skipRes.push(done);
+    });
+  }
+  function stageCard(g) {
+    const pic = g.liveImg || bigImg(g.cover);
+    const c = h('div', { class: 'st-card' });
+    if (pic) { const im = h('img', { src: pic, alt: '' }); im.addEventListener('error', () => im.remove()); c.append(im); }
+    else c.append(h('span', { class: 'lp-letter', text: g.name.charAt(0).toUpperCase() }));
+    c.append(h('div', { class: 'lp-name', text: g.name }));
+    return c;
+  }
+  function burst(el) {
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    for (let i = 0; i < 22; i++) {
+      const sp = h('span', { class: 'spark' }); sp.style.left = cx + 'px'; sp.style.top = cy + 'px'; $('lp-stage').append(sp);
+      const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 220;
+      sp.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px) scale(0)', opacity: 0 }], { duration: 900 + Math.random() * 700, easing: 'ease-out' }).onfinish = () => sp.remove();
+    }
+  }
+  async function playStep(y, i) {
+    const st = roundsData[y] || [], step = st[i]; if (!step) return;
+    const list = liveList(y), gone = new Set();
+    st.slice(0, i).forEach((s) => { gone.add(s.g); if (s.r) gone.add(s.r); });
+    const remain = list.filter((g) => !gone.has(g.id));
+    const cards = remain.map(stageCard), fin = step.p === 1;
+    const row = $('st-cards'), cnt = $('st-count');
+    row.replaceChildren(...cards); row.classList.toggle('final', fin); cnt.textContent = '';
+    $('st-title').textContent = fin ? 'The Final' : 'Round ' + (i + 1) + ' of 4';
+    $('st-sub').textContent = fin ? 'Who is the A.G.O.T.Y ' + y + '?' : step.p === 3 ? 'Who takes Third Place?' : 'Who finishes ' + ORD[step.p] + '?';
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    await wait(1000); if (skipFlag) return;
+    if (fin) {
+      for (let n = 5; n >= 1; n--) {
+        cnt.textContent = String(n); cnt.classList.remove('pop'); void cnt.offsetWidth; cnt.classList.add('pop');
+        await wait(reduce ? 250 : 1000); if (skipFlag) return;
+      }
+      cnt.textContent = '';
+      const wi = remain.findIndex((g) => g.id === step.g);
+      cards.forEach((c, k) => { c.classList.add(k === wi ? 'win' : 'out'); c.append(h('div', { class: 'lp-badge' + (k === wi ? ' gold' : ''), text: k === wi ? BADGE[1] : BADGE[2] })); });
+      if (wi >= 0 && !reduce) burst(cards[wi]);
+      await wait(4500);
+    } else {
+      const t = remain.findIndex((g) => g.id === step.g), n = cards.length;
+      if (!reduce && n > 1) {
+        const K = 26, start = (((t - K) % n) + n) % n;
+        for (let k = 0; k <= K; k++) {
+          cards.forEach((c) => c.classList.remove('spot'));
+          cards[(start + k) % n].classList.add('spot');
+          const left = K - k;
+          await wait(left > 5 ? 105 : ({ 5: 140, 4: 180, 3: 240, 2: 320, 1: 450, 0: 700 })[left]);
+          if (skipFlag) return;
+        }
+      } else await wait(1200);
+      cards.forEach((c) => c.classList.remove('spot'));
+      if (t >= 0) { cards[t].classList.add('out', 'hit'); cards[t].append(h('div', { class: 'lp-badge', text: BADGE[step.p] })); }
+      await wait(3000);
+    }
+  }
+  async function watchQueue(y) {
+    if (watching) return;
+    watching = true; skipFlag = false; skipRes.length = 0;
+    $('lp-stage').hidden = false; renderLive();
+    try {
+      while (!skipFlag && getSeen(y) < (roundsData[y] || []).length) {
+        const i = getSeen(y);
+        await playStep(y, i);
+        if (skipFlag) break;
+        setSeen(y, i + 1); renderAll();
+      }
+      if (skipFlag) setSeen(y, (roundsData[y] || []).length);
+    } finally {
+      $('lp-stage').hidden = true; $('st-cards').replaceChildren(); watching = false; skipFlag = false; renderAll();
+    }
+  }
+  $('st-skip').addEventListener('click', () => { skipFlag = true; skipRes.splice(0).forEach((f) => f()); });
+  $('lp-wait').addEventListener('click', () => {
+    const y = liveYear(); if (!y) return;
+    if ($('lp-wait').dataset.mode === 'replay') setSeen(y, 0);
+    watchQueue(y);
+  });
+  function roundsChanged(next, first) {
+    const y = liveYear(), prev = roundsData;
+    const oldLen = y && prev[y] ? prev[y].length : 0, newLen = y && next[y] ? next[y].length : 0;
+    const wasUpToDate = y ? getSeen(y) === oldLen : false;
+    roundsData = next;
+    for (const k of Object.keys(next)) {
+      if (isEditor && first) setSeen(k, next[k].length);
+      else if (getSeen(k) > next[k].length) setSeen(k, next[k].length);
+    }
+    const live = !first && y && newLen > oldLen && wasUpToDate && $('live-page').classList.contains('open') && !watching;
+    renderAll();
+    if (live) watchQueue(y);
+  }
+
   /* Footage only plays while the LIVE page is open, so it never runs in the background. */
   function attachFootage() {
     const lp = $('live-page'), open = lp.classList.contains('open');
@@ -1091,7 +1321,7 @@ window.GAMELOG_CONFIG = {
     const lp = $('live-page'), root = document.documentElement;
     const set = (on) => {
       lp.classList.toggle('open', on); lp.setAttribute('aria-hidden', String(!on)); root.style.overflow = on ? 'hidden' : '';
-      if (on) { lp.scrollTop = 0; setTimeout(attachFootage, 750); } else { closeLiveEditor(); attachFootage(); }
+      if (on) { lp.scrollTop = 0; setTimeout(attachFootage, 750); } else { closeLiveEditor(); attachFootage(); if (watching) { skipFlag = true; skipRes.splice(0).forEach((f) => f()); } }
     };
     const back = () => { if (location.hash === '#agoty-live') history.back(); else set(false); };
     $('jump-live').addEventListener('click', (ev) => { ev.preventDefault(); if (location.hash !== '#agoty-live') history.pushState(null, '', '#agoty-live'); set(true); });
@@ -1103,8 +1333,9 @@ window.GAMELOG_CONFIG = {
 
   function renderLast(animate) {
     const byYear = new Map();
-    for (const g of games) { if (!g.podium || !g.year) continue; if (!byYear.has(g.year)) byYear.set(g.year, {}); byYear.get(g.year)[g.podium] = g; }
+    for (const g of games) { const pd = effPodium(g); if (!pd || !g.year) continue; if (!byYear.has(g.year)) byYear.set(g.year, {}); byYear.get(g.year)[pd] = g; }
     for (const y of LAST_YEARS) if (!byYear.has(y)) byYear.set(y, {});
+    { const ly = liveYear(); if (ly && (roundsData[ly] || []).length && !byYear.has(ly)) byYear.set(ly, {}); }
     const years = [...byYear.keys()].sort((a, b) => b - a);
     const box = $('last-years'); box.replaceChildren();
     const empty = $('last-empty'); empty.hidden = years.length > 0;
@@ -1156,6 +1387,7 @@ window.GAMELOG_CONFIG = {
     if (e.type === 'rated') return e.name + ' is now ' + starsText(toStars(e.rating));
     if (e.type === 'year') return e.name + ' moved to ' + e.year;
     if (e.type === 'agoty') return e.name + (e.on ? ' nominated for A.G.O.T.Y ' : ' removed from the A.G.O.T.Y nominees ') + e.year;
+    if (e.type === 'round') return e.round >= 4 ? 'The final results are in. Open A.G.O.T.Y LIVE to watch.' : 'Round ' + e.round + ' results are in. Open A.G.O.T.Y LIVE to watch.';
     if (e.type === 'podium') return e.place ? 'See which game is the ' + ({ winner: 'A.G.O.T.Y', runner: 'Runner-up', third: 'Third Place' })[e.place] : 'The ' + e.year + ' A.G.O.T.Y results were updated';
     return 'Imported ' + e.count + ' games';
   }
@@ -1656,6 +1888,17 @@ window.GAMELOG_CONFIG = {
       getTok().then((tok) => { if (tok) { db.collection('pushTokens').doc(tok).set({ ts: Date.now(), ua: ua.slice(0, 120) }); try { localStorage.setItem('gl-push-tok', tok); } catch (e) {} } }).catch(() => {});
     }
   })();
+
+  let firstRounds = true;
+  db.collection('rounds').onSnapshot((snap) => {
+    const next = {};
+    snap.docs.forEach((d) => {
+      const st = (d.data() || {}).steps;
+      next[d.id] = Array.isArray(st) ? st.filter((x) => x && typeof x.g === 'string' && [1, 2, 3, 4, 5].includes(x.p)) : [];
+    });
+    const first = firstRounds; firstRounds = false;
+    roundsChanged(next, first);
+  }, () => {});
 
   renderStats(); renderGames(false); renderAgoty(false); renderLive(); renderLast(false);
 })();
