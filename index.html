@@ -164,7 +164,7 @@ ul{list-style:none;margin:0;padding:0}
 .lp-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;flex:1;align-content:center}
 .lp-card{position:relative;aspect-ratio:3/4;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--bg2);box-shadow:0 18px 50px rgba(0,0,0,.45);opacity:0;transform:translateX(60px)}
 .live-page.open .lp-card{opacity:1;transform:none;transition:opacity .7s ease,transform .8s cubic-bezier(.22,1,.36,1);transition-delay:calc(.3s + var(--i) * .09s)}
-.lp-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lp-card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .lp-card .lp-name{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 16px;background:linear-gradient(to top,rgba(5,11,8,.95),rgba(5,11,8,0));font:700 clamp(1rem,1.7vw,1.5rem)/1.15 var(--font-d);overflow-wrap:anywhere}
 .lp-card.empty{display:grid;place-items:center;border-style:dashed;color:var(--dim);font:700 3rem var(--font-d)}
 .lp-card .lp-letter{position:absolute;inset:0;display:grid;place-items:center;font:700 5rem var(--font-d);color:var(--dim)}
@@ -184,6 +184,10 @@ ul{list-style:none;margin:0;padding:0}
 .lp-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .lp-note{margin:0;color:var(--dim);font-size:.8rem}
 .lp-thumbs .lp-note{grid-column:1/-1}
+.lp-name.logo{display:flex;justify-content:center;align-items:flex-end;padding:70px 14px 18px}
+.lp-logo{max-width:90%;max-height:clamp(48px,9vw,120px);object-fit:contain;filter:drop-shadow(0 3px 10px rgba(0,0,0,.8))}
+.st-card .lp-name.logo{padding:50px 10px 14px}
+.st-card .lp-logo{max-height:clamp(36px,6vw,80px)}
 /* rounds */
 .lp-own{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;color:var(--dim);font-size:.85rem}
 .lp-own:empty{display:none}
@@ -195,7 +199,7 @@ ul{list-style:none;margin:0;padding:0}
 .lp-act{position:absolute;top:10px;left:10px;z-index:3;padding:7px 14px;font-size:.8rem;background:rgba(5,11,8,.85)}
 .lp-act.gold{background:var(--gold);color:var(--bg);border-color:var(--gold)}
 .lp-card.out:not(.win)::after,.st-card.out::after{content:'';position:absolute;inset:0;background:rgba(5,11,8,.62);z-index:2;pointer-events:none}
-.lp-card.out:not(.win) img{filter:grayscale(.8)}
+.lp-card.out:not(.win)>img{filter:grayscale(.8)}
 .lp-card.win{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 60px rgba(232,196,106,.45)}
 .lp-card.finalist{border-color:var(--accent)}
 .rplace{margin-left:10px;color:var(--gold);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;white-space:nowrap}
@@ -208,7 +212,7 @@ ul{list-style:none;margin:0;padding:0}
 .st-cards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;width:100%;max-width:1250px}
 .st-card{position:relative;width:clamp(120px,17vw,210px);aspect-ratio:3/4;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--bg2);transition:transform .25s,box-shadow .25s}
 .st-cards.final .st-card{width:clamp(150px,30vw,300px)}
-.st-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.st-card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .st-card .lp-letter{position:absolute;inset:0;display:grid;place-items:center;font:700 4rem var(--font-d);color:var(--dim)}
 .st-card .lp-name{position:absolute;left:0;right:0;bottom:0;padding:36px 12px 12px;background:linear-gradient(to top,rgba(5,11,8,.95),rgba(5,11,8,0));font:700 clamp(.9rem,1.5vw,1.2rem)/1.15 var(--font-d);overflow-wrap:anywhere}
 .st-card.spot{transform:scale(1.08);box-shadow:0 0 0 3px var(--gold),0 0 40px rgba(232,196,106,.6);z-index:1}
@@ -1034,6 +1038,37 @@ window.GAMELOG_CONFIG = {
     if (/\.(gif|webp|apng)(\?|#|$)/i.test(u)) return { kind: 'img', src: u };
     return null;
   }
+  const LOGO_OK = (u) => MEDIA_OK(u) || (typeof u === 'string' && u.length < 420000 && /^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u));
+  function nameBox(g) {
+    const box = h('div', { class: 'lp-name' + (g.liveLogo ? ' logo' : ''), text: g.liveLogo ? '' : g.name });
+    if (g.liveLogo) {
+      const im = h('img', { class: 'lp-logo', src: g.liveLogo, alt: g.name });
+      im.addEventListener('error', () => { box.classList.remove('logo'); box.replaceChildren(document.createTextNode(g.name)); });
+      box.append(im);
+    }
+    return box;
+  }
+  function fileToLogo(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type)) { reject(new Error('type')); return; }
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let scale = Math.min(1, 640 / Math.max(img.width, img.height, 1));
+        for (let tries = 0; tries < 6; tries++) {
+          const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          let d = c.toDataURL('image/png');
+          if (d.length > 380000) d = c.toDataURL('image/webp', 0.9);
+          if (/^data:image\/(png|webp);base64,/.test(d) && d.length <= 380000) { resolve(d); return; }
+          scale *= 0.75;
+        }
+        reject(new Error('size'));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load')); };
+      img.src = url;
+    });
+  }
   const bigImg = (u) => String(u || '').replace('/media/resize/420/-/', '/media/resize/640/-/');
   const rawgSized = (u, w) => String(u || '').replace(/\/media\/(games|screenshots)\//, '/media/resize/' + w + '/-/$1/');
   let lpModal = null;
@@ -1104,10 +1139,10 @@ window.GAMELOG_CONFIG = {
       const g = list[i], p = g ? placeOf.get(g.id) : null;
       const card = h('div', { class: 'lp-card' + (g ? '' : ' empty') + (p ? ' out' : '') + (p === 1 ? ' win' : '') + (g && !p && vis.length === 3 && !done ? ' finalist' : ''), style: '--i:' + i });
       if (g) {
-        const pic = g.liveImg || bigImg(g.cover);
+        const pic = g.liveVid ? '' : (g.liveImg || bigImg(g.cover));
         if (pic) { const im = h('img', { src: pic, alt: '' }); im.addEventListener('error', () => im.remove()); card.append(im); }
-        else card.append(h('span', { class: 'lp-letter', text: g.name.charAt(0).toUpperCase() }));
-        card.append(h('div', { class: 'lp-name', text: g.name }));
+        else if (!g.liveVid) card.append(h('span', { class: 'lp-letter', text: g.name.charAt(0).toUpperCase() }));
+        card.append(nameBox(g));
         card._foot = g.liveVid;
         if (p) card.append(h('div', { class: 'lp-badge' + (p === 1 ? ' gold' : ''), text: BADGE[p] }));
         else if (isOwner && list.length === 5 && total.length < 4) {
@@ -1153,11 +1188,11 @@ window.GAMELOG_CONFIG = {
     });
   }
   function stageCard(g) {
-    const pic = g.liveImg || bigImg(g.cover);
+    const pic = g.liveVid ? '' : (g.liveImg || bigImg(g.cover));
     const c = h('div', { class: 'st-card' });
     if (pic) { const im = h('img', { src: pic, alt: '' }); im.addEventListener('error', () => im.remove()); c.append(im); }
-    else c.append(h('span', { class: 'lp-letter', text: g.name.charAt(0).toUpperCase() }));
-    c.append(h('div', { class: 'lp-name', text: g.name }));
+    else if (!g.liveVid) c.append(h('span', { class: 'lp-letter', text: g.name.charAt(0).toUpperCase() }));
+    c.append(nameBox(g));
     return c;
   }
   function burst(el) {
@@ -1299,6 +1334,9 @@ window.GAMELOG_CONFIG = {
     const imgLink = h('input', { type: 'url', placeholder: 'or paste a picture link', value: g.liveImg && /^https:/.test(g.liveImg) && !RAWG_IMG.test(g.liveImg) ? g.liveImg : '', 'aria-label': 'Picture link' });
     const vid = h('input', { type: 'url', placeholder: 'Paste a .mp4 / .webm / .gif link, or a YouTube link', value: g.liveVid || '', 'aria-label': 'Footage link' });
     const useImg = () => { const u = imgLink.value.trim(); if (!MEDIA_OK(u)) { toast('The link must start with https://'); return; } save({ liveImg: u }); };
+    const logoIn = h('input', { type: 'url', placeholder: 'Paste a link to the name art (PNG works best)', value: g.liveLogo && !/^data:/.test(g.liveLogo) ? g.liveLogo : '', 'aria-label': 'Name art link' });
+    const useLogo = () => { const u = logoIn.value.trim(); if (!MEDIA_OK(u)) { toast('The link must start with https:// or media/'); return; } save({ liveLogo: u }); };
+    const upLogo = () => pickFile((file) => { toast('Preparing your name art…'); fileToLogo(file).then((d) => save({ liveLogo: d })).catch(() => toast('That image could not be used. Try a PNG or WebP picture.')); });
     const useVid = () => { const u = vid.value.trim(); if (!parseFootage(u)) { toast('Use a direct .mp4, .webm or .gif link, or a YouTube link.'); return; } save({ liveVid: u }); };
     const m = h('div', { class: 'lp-modal', role: 'dialog', 'aria-label': 'Edit ' + g.name },
       h('div', { class: 'lp-mcard' },
@@ -1311,6 +1349,10 @@ window.GAMELOG_CONFIG = {
         h('p', { class: 'lp-mh', text: 'Footage (plays muted on a loop)' }),
         h('div', { class: 'lp-mrow' }, vid, h('button', { type: 'button', text: 'Save', onclick: useVid }),
           g.liveVid ? h('button', { type: 'button', class: 'danger', text: 'Remove', onclick: () => { vid.value = ''; save({ liveVid: '' }); } }) : null),
+        h('p', { class: 'lp-mh', text: 'Name art (replaces the name)' }),
+        h('div', { class: 'lp-mrow' }, logoIn, h('button', { type: 'button', text: 'Use link', onclick: useLogo }), h('button', { type: 'button', text: 'Upload image', onclick: upLogo }),
+          g.liveLogo ? h('button', { type: 'button', class: 'danger', text: 'Show name instead', onclick: () => { logoIn.value = ''; save({ liveLogo: '' }); } }) : null),
+        h('p', { class: 'lp-note', text: 'A picture with a transparent background (PNG) looks best. It sits at the bottom of the card in place of the name.' }),
         h('p', { class: 'lp-note', text: 'Tip: upload your clip to a media folder in your GitHub repository, then paste media/yourclip.mp4 here. Keep clips small (a few MB) so they load fast on iPads.' }),
         h('button', { type: 'button', class: 'primary', text: 'Done', onclick: closeLiveEditor })));
     m.addEventListener('click', (ev) => { if (ev.target === m) closeLiveEditor(); });
@@ -1321,7 +1363,7 @@ window.GAMELOG_CONFIG = {
     const lp = $('live-page'), root = document.documentElement;
     const set = (on) => {
       lp.classList.toggle('open', on); lp.setAttribute('aria-hidden', String(!on)); root.style.overflow = on ? 'hidden' : '';
-      if (on) { lp.scrollTop = 0; setTimeout(attachFootage, 750); } else { closeLiveEditor(); attachFootage(); if (watching) { skipFlag = true; skipRes.splice(0).forEach((f) => f()); } }
+      if (on) { lp.scrollTop = 0; setTimeout(attachFootage, 200); } else { closeLiveEditor(); attachFootage(); if (watching) { skipFlag = true; skipRes.splice(0).forEach((f) => f()); } }
     };
     const back = () => { if (location.hash === '#agoty-live') history.back(); else set(false); };
     $('jump-live').addEventListener('click', (ev) => { ev.preventDefault(); if (location.hash !== '#agoty-live') history.pushState(null, '', '#agoty-live'); set(true); });
@@ -1815,8 +1857,8 @@ window.GAMELOG_CONFIG = {
   db.collection('games').onSnapshot((snap) => {
     settle(snap);
     const next = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((g) => g.name != null && Number.isFinite(Number(g.rating)))
-      .map((g) => ({ ...g, rating: toStars(g.rating), year: toYear(g.year), agoty: g.agoty === true, cover: isCoverUrl(g.cover) ? g.cover : '', podium: PLACES.includes(g.podium) ? g.podium : '', agotyPos: Number.isFinite(Number(g.agotyPos)) ? Number(g.agotyPos) : 0, liveImg: MEDIA_OK(g.liveImg) ? g.liveImg : '', liveVid: parseFootage(g.liveVid) ? g.liveVid : '' }));
-    const sig = next.map((g) => [g.id, g.name, g.rating, g.year, g.agoty, g.agotyPos, g.podium, g.cover, g.note || '', g.liveImg, g.liveVid].join('\u0001')).sort().join('\u0002');
+      .map((g) => ({ ...g, rating: toStars(g.rating), year: toYear(g.year), agoty: g.agoty === true, cover: isCoverUrl(g.cover) ? g.cover : '', podium: PLACES.includes(g.podium) ? g.podium : '', agotyPos: Number.isFinite(Number(g.agotyPos)) ? Number(g.agotyPos) : 0, liveImg: MEDIA_OK(g.liveImg) ? g.liveImg : '', liveVid: parseFootage(g.liveVid) ? g.liveVid : '', liveLogo: LOGO_OK(g.liveLogo) ? g.liveLogo : '' }));
+    const sig = next.map((g) => [g.id, g.name, g.rating, g.year, g.agoty, g.agotyPos, g.podium, g.cover, g.note || '', g.liveImg, g.liveVid, g.liveLogo].join('\u0001')).sort().join('\u0002');
     if (sig === lastSig) return;
     lastSig = sig;
     const apply = () => { dataReadyResolve(); games = next; renderStats(); renderTicker(); renderGames(true); renderAgoty(true); renderLive(); renderLast(true); if (hasST) ScrollTrigger.refresh(); };
