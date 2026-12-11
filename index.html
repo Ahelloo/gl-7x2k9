@@ -168,6 +168,22 @@ ul{list-style:none;margin:0;padding:0}
 .lp-card .lp-name{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 16px;background:linear-gradient(to top,rgba(5,11,8,.95),rgba(5,11,8,0));font:700 clamp(1rem,1.7vw,1.5rem)/1.15 var(--font-d);overflow-wrap:anywhere}
 .lp-card.empty{display:grid;place-items:center;border-style:dashed;color:var(--dim);font:700 3rem var(--font-d)}
 .lp-card .lp-letter{position:absolute;inset:0;display:grid;place-items:center;font:700 5rem var(--font-d);color:var(--dim)}
+/* footage + editor */
+.lp-foot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s;pointer-events:none;border:0}
+.lp-foot.on{opacity:1}
+.lp-foot.yt{inset:auto;top:0;left:50%;height:100%;width:auto;aspect-ratio:16/9;transform:translateX(-50%)}
+.lp-edit-btn{position:absolute;top:10px;right:10px;z-index:3;width:36px;height:36px;padding:0;border-radius:50%;background:rgba(5,11,8,.7);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-size:1rem}
+.lp-modal{position:fixed;inset:0;z-index:65;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.65)}
+.lp-mcard{background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:20px;width:min(100%,680px);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.lp-mcard h3{margin:0;font:700 1.4rem var(--font-d)}
+.lp-mh{margin:6px 0 0;color:var(--gold);letter-spacing:.12em;text-transform:uppercase;font-size:.75rem;font-weight:600}
+.lp-mrow{display:flex;gap:8px;flex-wrap:wrap}
+.lp-mrow input{flex:1 1 12rem}
+.lp-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.lp-thumbs button{padding:0;border-radius:12px;overflow:hidden;aspect-ratio:3/4}
+.lp-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.lp-note{margin:0;color:var(--dim);font-size:.8rem}
+.lp-thumbs .lp-note{grid-column:1/-1}
 @media (max-width:1000px){.lp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:600px){.lp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-card:last-child:nth-child(odd){grid-column:1/-1;aspect-ratio:16/10}}
 @media (prefers-reduced-motion:reduce){.live-page,.live-page.open{transition:none}.live-page.open .lp-card{transition:none}}
@@ -292,7 +308,7 @@ ul{list-style:none;margin:0;padding:0}
 footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px}
 .bell{position:fixed;z-index:39;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--fg);font:500 .85rem var(--font-b);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
 .bell.on{border-color:var(--accent);color:var(--accent)}
-.toast{position:fixed;z-index:40;left:50%;translate:-50% 0;bottom:calc(20px + env(safe-area-inset-bottom,0px));max-width:min(26rem,calc(100% - 32px));
+.toast{position:fixed;z-index:70;left:50%;translate:-50% 0;bottom:calc(20px + env(safe-area-inset-bottom,0px));max-width:min(26rem,calc(100% - 32px));
   background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:999px;font-size:.9rem;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 @media (prefers-reduced-motion:no-preference){
   body::before{animation:drift 26s ease-in-out infinite alternate}
@@ -961,7 +977,21 @@ window.GAMELOG_CONFIG = {
     if (animate) items.forEach((li) => agotyKnown.add(li.dataset.key));
   }
 
-  /* A.G.O.T.Y LIVE page: big pictures of the newest year's nominees, in alphabetical order so no ranking shows. */
+  /* A.G.O.T.Y LIVE page: big pictures (+ optional footage) of the newest year's nominees, alphabetical so no ranking shows. */
+  const MEDIA_OK = (u) => typeof u === 'string' && u.length < 600 && (/^https:\/\/[^\s]+$/.test(u) || /^media\/[\w.\-\/]+$/.test(u));
+  function parseFootage(u) {
+    if (!MEDIA_OK(u)) return null;
+    const yt = u.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+    if (yt) return { kind: 'yt', id: yt[1] };
+    if (/\.(mp4|webm|m4v|mov)(\?|#|$)/i.test(u)) return { kind: 'video', src: u };
+    if (/\.(gif|webp|apng)(\?|#|$)/i.test(u)) return { kind: 'img', src: u };
+    return null;
+  }
+  const bigImg = (u) => String(u || '').replace('/media/resize/420/-/', '/media/resize/640/-/');
+  const rawgSized = (u, w) => String(u || '').replace(/\/media\/(games|screenshots)\//, '/media/resize/' + w + '/-/$1/');
+  let lpModal = null;
+  function closeLiveEditor() { if (lpModal) { lpModal.remove(); lpModal = null; } }
+
   function renderLive() {
     const noms = games.filter((g) => g.agoty && g.year);
     const y = noms.length ? Math.max(...noms.map((g) => g.year)) : null;
@@ -972,20 +1002,101 @@ window.GAMELOG_CONFIG = {
       const g = list[i];
       const card = h('div', { class: 'lp-card' + (g ? '' : ' empty'), style: '--i:' + i });
       if (g) {
-        if (g.cover) { const im = h('img', { src: g.cover, alt: '' }); im.addEventListener('error', () => im.remove()); card.append(im); }
+        const pic = g.liveImg || bigImg(g.cover);
+        if (pic) { const im = h('img', { src: pic, alt: '' }); im.addEventListener('error', () => im.remove()); card.append(im); }
         else card.append(h('span', { class: 'lp-letter', text: g.name.charAt(0).toUpperCase() }));
         card.append(h('div', { class: 'lp-name', text: g.name }));
+        card._foot = g.liveVid;
+        if (isEditor) card.append(h('button', { type: 'button', class: 'lp-edit-btn', 'aria-label': 'Edit ' + g.name, title: 'Change picture or footage', text: '✎', onclick: () => openLiveEditor(g) }));
       } else card.textContent = '?';
       box.append(card);
     }
+    attachFootage();
+  }
+  /* Footage only plays while the LIVE page is open, so it never runs in the background. */
+  function attachFootage() {
+    const lp = $('live-page'), open = lp.classList.contains('open');
+    lp.querySelectorAll('.lp-card').forEach((card) => {
+      card.querySelectorAll('.lp-foot').forEach((n) => n.remove());
+      const f = open && card._foot ? parseFootage(card._foot) : null;
+      if (!f) return;
+      let el;
+      if (f.kind === 'yt') {
+        el = document.createElement('iframe');
+        el.src = 'https://www.youtube-nocookie.com/embed/' + f.id + '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + f.id + '&playsinline=1&modestbranding=1&rel=0';
+        el.allow = 'autoplay; encrypted-media'; el.setAttribute('tabindex', '-1'); el.className = 'lp-foot yt';
+        el.addEventListener('load', () => el.classList.add('on'));
+      } else if (f.kind === 'video') {
+        el = document.createElement('video'); el.className = 'lp-foot';
+        el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true;
+        el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
+        el.addEventListener('canplay', () => { el.classList.add('on'); const p = el.play(); if (p && p.catch) p.catch(() => {}); });
+        el.src = f.src;
+      } else {
+        el = document.createElement('img'); el.className = 'lp-foot'; el.alt = '';
+        el.addEventListener('load', () => el.classList.add('on'));
+        el.src = f.src;
+      }
+      el.addEventListener('error', () => el.remove());
+      card.insertBefore(el, card.querySelector('.lp-name'));
+    });
+  }
+
+  function openLiveEditor(g) {
+    closeLiveEditor();
+    const save = (patch) => db.doc('games/' + g.id).update(Object.assign({}, patch, { updatedAt: Date.now() }))
+      .then(() => toast('Saved')).catch(() => toast('Could not save. Are you signed in as owner?'));
+    const res = h('div', { class: 'lp-thumbs' });
+    const inp = h('input', { type: 'search', value: g.name, 'aria-label': 'Search pictures for ' + g.name });
+    const run = () => {
+      if (!rawgOn) return;
+      res.replaceChildren(h('span', { class: 'lp-note', text: 'Searching…' }));
+      rawgFetch(inp.value.trim(), 5).then((items) => {
+        const seen = new Set(), urls = [];
+        items.forEach((it) => [it.background_image].concat((it.short_screenshots || []).map((x) => x && x.image)).forEach((u) => {
+          if (u && RAWG_IMG.test(u) && !seen.has(u)) { seen.add(u); urls.push(u); }
+        }));
+        res.replaceChildren();
+        if (!urls.length) { res.append(h('span', { class: 'lp-note', text: 'No pictures found. Try another name.' })); return; }
+        urls.slice(0, 20).forEach((u) => {
+          const b = h('button', { type: 'button' }, h('img', { src: rawgSized(u, 420), alt: '', loading: 'lazy' }));
+          b.addEventListener('click', () => save({ liveImg: rawgSized(u, 640) }));
+          res.append(b);
+        });
+      }).catch(() => res.replaceChildren(h('span', { class: 'lp-note', text: 'Could not reach the game database.' })));
+    };
+    inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); run(); } });
+    const imgLink = h('input', { type: 'url', placeholder: 'or paste a picture link', value: g.liveImg && /^https:/.test(g.liveImg) && !RAWG_IMG.test(g.liveImg) ? g.liveImg : '', 'aria-label': 'Picture link' });
+    const vid = h('input', { type: 'url', placeholder: 'Paste a .mp4 / .webm / .gif link, or a YouTube link', value: g.liveVid || '', 'aria-label': 'Footage link' });
+    const useImg = () => { const u = imgLink.value.trim(); if (!MEDIA_OK(u)) { toast('The link must start with https://'); return; } save({ liveImg: u }); };
+    const useVid = () => { const u = vid.value.trim(); if (!parseFootage(u)) { toast('Use a direct .mp4, .webm or .gif link, or a YouTube link.'); return; } save({ liveVid: u }); };
+    const m = h('div', { class: 'lp-modal', role: 'dialog', 'aria-label': 'Edit ' + g.name },
+      h('div', { class: 'lp-mcard' },
+        h('h3', { text: g.name }),
+        h('p', { class: 'lp-mh', text: 'Big picture' }),
+        rawgOn ? h('div', { class: 'lp-mrow' }, inp, h('button', { type: 'button', text: 'Search', onclick: run })) : null,
+        res,
+        h('div', { class: 'lp-mrow' }, imgLink, h('button', { type: 'button', text: 'Use link', onclick: useImg }),
+          g.liveImg ? h('button', { type: 'button', class: 'danger', text: 'Back to list cover', onclick: () => save({ liveImg: '' }) }) : null),
+        h('p', { class: 'lp-mh', text: 'Footage (plays muted on a loop)' }),
+        h('div', { class: 'lp-mrow' }, vid, h('button', { type: 'button', text: 'Save', onclick: useVid }),
+          g.liveVid ? h('button', { type: 'button', class: 'danger', text: 'Remove', onclick: () => { vid.value = ''; save({ liveVid: '' }); } }) : null),
+        h('p', { class: 'lp-note', text: 'Tip: upload your clip to a media folder in your GitHub repository, then paste media/yourclip.mp4 here. Keep clips small (a few MB) so they load fast on iPads.' }),
+        h('button', { type: 'button', class: 'primary', text: 'Done', onclick: closeLiveEditor })));
+    m.addEventListener('click', (ev) => { if (ev.target === m) closeLiveEditor(); });
+    document.body.append(m); lpModal = m;
+    if (rawgOn) run();
   }
   (function liveNav() {
     const lp = $('live-page'), root = document.documentElement;
-    const set = (on) => { lp.classList.toggle('open', on); lp.setAttribute('aria-hidden', String(!on)); root.style.overflow = on ? 'hidden' : ''; if (on) lp.scrollTop = 0; };
+    const set = (on) => {
+      lp.classList.toggle('open', on); lp.setAttribute('aria-hidden', String(!on)); root.style.overflow = on ? 'hidden' : '';
+      if (on) { lp.scrollTop = 0; setTimeout(attachFootage, 750); } else { closeLiveEditor(); attachFootage(); }
+    };
     const back = () => { if (location.hash === '#agoty-live') history.back(); else set(false); };
     $('jump-live').addEventListener('click', (ev) => { ev.preventDefault(); if (location.hash !== '#agoty-live') history.pushState(null, '', '#agoty-live'); set(true); });
     $('lp-back').addEventListener('click', back);
-    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && lp.classList.contains('open')) back(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape') return; if (lpModal) closeLiveEditor(); else if (lp.classList.contains('open')) back(); });
     window.addEventListener('popstate', () => set(location.hash === '#agoty-live'));
     if (location.hash === '#agoty-live') set(true);
   })();
@@ -1472,8 +1583,8 @@ window.GAMELOG_CONFIG = {
   db.collection('games').onSnapshot((snap) => {
     settle(snap);
     const next = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((g) => g.name != null && Number.isFinite(Number(g.rating)))
-      .map((g) => ({ ...g, rating: toStars(g.rating), year: toYear(g.year), agoty: g.agoty === true, cover: isCoverUrl(g.cover) ? g.cover : '', podium: PLACES.includes(g.podium) ? g.podium : '', agotyPos: Number.isFinite(Number(g.agotyPos)) ? Number(g.agotyPos) : 0 }));
-    const sig = next.map((g) => [g.id, g.name, g.rating, g.year, g.agoty, g.agotyPos, g.podium, g.cover, g.note || ''].join('\u0001')).sort().join('\u0002');
+      .map((g) => ({ ...g, rating: toStars(g.rating), year: toYear(g.year), agoty: g.agoty === true, cover: isCoverUrl(g.cover) ? g.cover : '', podium: PLACES.includes(g.podium) ? g.podium : '', agotyPos: Number.isFinite(Number(g.agotyPos)) ? Number(g.agotyPos) : 0, liveImg: MEDIA_OK(g.liveImg) ? g.liveImg : '', liveVid: parseFootage(g.liveVid) ? g.liveVid : '' }));
+    const sig = next.map((g) => [g.id, g.name, g.rating, g.year, g.agoty, g.agotyPos, g.podium, g.cover, g.note || '', g.liveImg, g.liveVid].join('\u0001')).sort().join('\u0002');
     if (sig === lastSig) return;
     lastSig = sig;
     const apply = () => { dataReadyResolve(); games = next; renderStats(); renderTicker(); renderGames(true); renderAgoty(true); renderLive(); renderLast(true); if (hasST) ScrollTrigger.refresh(); };
