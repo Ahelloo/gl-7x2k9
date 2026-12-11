@@ -189,17 +189,40 @@ ul{list-style:none;margin:0;padding:0}
 .st-card .lp-name.logo{padding:50px 10px 14px}
 .st-card .lp-logo{max-height:clamp(36px,6vw,80px)}
 /* music + cinematic reveal */
+.listen-wrap{position:relative}
 .listen{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;font-size:.78rem}
 .listen button{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:0;background:transparent;color:var(--fg);font:500 .78rem var(--font-b);cursor:pointer}
 .listen button:hover{background:rgba(255,255,255,.08)}
 .ls-ico{color:var(--gold)}
 .ls-edit{padding:6px 9px!important}
-.music-bar{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:66;width:min(340px,calc(100vw - 24px));padding:10px 10px 8px;border-radius:16px;display:flex;flex-direction:column;gap:8px}
-.mb-h{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--muted)}
-.mb-h b{color:var(--fg);font-weight:600}
-.mb-h a{margin-left:auto;color:var(--gold);text-decoration:none}
-.mb-x{width:28px;height:28px;padding:0;border-radius:50%;line-height:1}
+.ls-card{position:absolute;right:0;top:calc(100% + 10px);z-index:5;width:min(320px,calc(100vw - 32px));padding:8px;border-radius:20px;overflow:hidden;transform-origin:top right}
+.ls-card.enter{animation:lsIn .6s cubic-bezier(.2,1.25,.3,1) both}
+@keyframes lsIn{from{opacity:0;transform:translateY(-10px) scale(.92)}}
+.ls-card.open{box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 1px rgba(232,196,106,.35)}
+.listen-wrap .ls-row{display:flex;align-items:center;gap:12px;width:100%;padding:4px;border:0;border-radius:14px;background:transparent;color:var(--fg);text-align:left;cursor:pointer;font:inherit}
+.ls-row:hover .ls-play{transform:scale(1.1)}
+.ls-thumb{flex:none;width:54px;height:54px;border-radius:14px;background:var(--bg2) center/cover no-repeat;transition:border-radius .6s cubic-bezier(.2,.8,.2,1),box-shadow .6s;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.ls-card.open .ls-thumb{border-radius:50%;animation:lsSpin 8s linear infinite;box-shadow:0 0 0 3px rgba(232,196,106,.6),0 6px 20px rgba(0,0,0,.5)}
+@keyframes lsSpin{to{transform:rotate(360deg)}}
+.ls-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ls-title{font-weight:600;font-size:.9rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ls-src{font-size:.72rem;color:var(--muted);letter-spacing:.04em}
+.ls-card.open .ls-src{color:var(--gold)}
+.ls-eq{display:flex;align-items:flex-end;gap:2px;height:18px;opacity:0;width:0;overflow:hidden;transition:opacity .3s,width .3s}
+.ls-card.open .ls-eq{opacity:1;width:22px}
+.ls-eq i{width:3px;height:100%;border-radius:2px;background:var(--gold);transform-origin:bottom;animation:lsEq 1s ease-in-out infinite}
+.ls-eq i:nth-child(2){animation-delay:-.3s}.ls-eq i:nth-child(3){animation-delay:-.6s}.ls-eq i:nth-child(4){animation-delay:-.15s}
+@keyframes lsEq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+.ls-play{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold);color:var(--bg);font-size:.8rem;padding-left:2px;transition:transform .2s,opacity .3s,width .4s}
+.ls-card.open .ls-play{opacity:0;width:0;padding:0;overflow:hidden}
+.ls-player{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .6s cubic-bezier(.2,.8,.2,1),opacity .4s}
+.ls-card.open .ls-player{grid-template-rows:1fr;opacity:1;transition-delay:0s,.12s}
+.ls-pin{overflow:hidden;min-height:0}
+.ls-holder{padding-top:8px}
 .mb-f{width:100%;border:0;border-radius:12px;display:block}
+.ls-foot{display:flex;justify-content:space-between;align-items:center;font-size:.74rem;padding:8px 6px 2px}
+.ls-foot a{color:var(--gold);text-decoration:none}
+.listen-wrap .ls-foot button{padding:4px 12px;border-radius:999px;font-size:.74rem}
 .st-vig{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent calc(80% - var(--vig,0) * 60%),rgba(0,0,0,.9) 100%)}
 .st-mute{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:16px;z-index:3}
 .st-title,.st-sub,.st-count,.st-cards{position:relative;z-index:1}
@@ -426,7 +449,18 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
       <ul class="al-menu" id="al-menu" role="menu" hidden></ul>
     </div>
     <span class="live glass" id="live" data-state="wait"><span class="dot"></span><span id="live-text">Connecting</span></span>
-    <div class="listen glass" id="listen" hidden><button type="button" class="ls-main" id="ls-main"><span class="ls-ico" aria-hidden="true">♪</span><span id="ls-text">Listen to this on…</span></button><button type="button" class="ls-edit" id="ls-edit" aria-label="Change the music link" title="Change the music link" hidden>✎</button></div>
+    <div class="listen-wrap" id="listen" hidden>
+      <div class="listen glass"><button type="button" class="ls-main" id="ls-main"><span class="ls-ico" aria-hidden="true">♪</span><span id="ls-text">Listen to this on…</span></button><button type="button" class="ls-edit" id="ls-edit" aria-label="Change the music link" title="Change the music link" hidden>✎</button></div>
+      <div class="ls-card glass" id="ls-card" hidden>
+        <button type="button" class="ls-row" id="ls-row" aria-label="Play or stop the song">
+          <span class="ls-thumb" id="ls-thumb" aria-hidden="true"></span>
+          <span class="ls-meta"><span class="ls-title" id="ls-title"></span><span class="ls-src" id="ls-src"></span></span>
+          <span class="ls-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="ls-play" aria-hidden="true">▶</span>
+        </button>
+        <div class="ls-player"><div class="ls-pin"><div class="ls-holder" id="ls-holder"></div><div class="ls-foot"><a id="ls-open" href="#" target="_blank" rel="noopener">Open</a><button type="button" id="ls-stop">Stop</button></div></div></div>
+      </div>
+    </div>
   </div>
 
   <section class="hero">
@@ -1227,6 +1261,8 @@ window.GAMELOG_CONFIG = {
     if (pic) { const im = h('img', { src: pic, alt: '' }); im.addEventListener('error', () => im.remove()); c.append(im); }
     else if (!g.liveVid) c.append(h('span', { class: 'lp-letter', text: g.name.charAt(0).toUpperCase() }));
     c.append(nameBox(g));
+    const ft = g.liveVid ? makeFoot(g.liveVid) : null;
+    if (ft) c.insertBefore(ft, c.querySelector('.lp-name'));
     return c;
   }
   function burst(el) {
@@ -1306,12 +1342,20 @@ window.GAMELOG_CONFIG = {
   function shatter(card) {
     const r = card.getBoundingClientRect(), box = h('div', { class: 'shatter fx' });
     card.classList.remove('spot', 'lock', 'dimout');
+    const orig = card.querySelector('.lp-foot'); let footT = null;
+    if (orig && orig.tagName === 'IMG') footT = orig.cloneNode(false);
+    else if (orig && orig.tagName === 'VIDEO' && orig.videoWidth) {
+      try { const cv = document.createElement('canvas'); cv.width = orig.videoWidth; cv.height = orig.videoHeight; cv.getContext('2d').drawImage(orig, 0, 0); footT = document.createElement('img'); footT.src = cv.toDataURL('image/jpeg', 0.7); } catch (e) { footT = null; }
+    }
+    if (footT) { footT.className = 'lp-foot on'; footT.alt = ''; }
+    const base = card.cloneNode(true); const bf = base.querySelector('.lp-foot'); if (bf) bf.remove();
     box.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
     const C = 4, R = 5;
     for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) {
       const x0 = i / C * 100, x1 = (i + 1) / C * 100, y0 = j / R * 100, y1 = (j + 1) / R * 100;
       [[[x0, y0], [x1, y0], [x0, y1]], [[x1, y0], [x1, y1], [x0, y1]]].forEach((pts) => {
-        const sh = card.cloneNode(true); sh.className = 'st-card shard';
+        const sh = base.cloneNode(true); sh.className = 'st-card shard';
+        if (footT) sh.insertBefore(footT.cloneNode(false), sh.querySelector('.lp-name'));
         sh.style.cssText = 'position:absolute;left:0;top:0;width:' + r.width + 'px;height:' + r.height + 'px;clip-path:polygon(' + pts.map((q) => q[0] + '% ' + q[1] + '%').join(',') + ')';
         const mx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3 / 100 * r.width - r.width / 2, my = (pts[0][1] + pts[1][1] + pts[2][1]) / 3 / 100 * r.height - r.height / 2;
         const k = 1.3 + Math.random() * 1.6, dx = mx * k + (Math.random() - 0.5) * 60, dy = my * k + 160 + Math.random() * 300, rot = (Math.random() < 0.5 ? -1 : 1) * (50 + Math.random() * 300);
@@ -1452,31 +1496,34 @@ window.GAMELOG_CONFIG = {
   }
 
   /* Footage only plays while the LIVE page is open, so it never runs in the background. */
+  function makeFoot(url) {
+    const f = parseFootage(url); if (!f) return null;
+    let el;
+    if (f.kind === 'yt') {
+      el = document.createElement('iframe');
+      el.src = 'https://www.youtube-nocookie.com/embed/' + f.id + '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + f.id + '&playsinline=1&modestbranding=1&rel=0';
+      el.allow = 'autoplay; encrypted-media'; el.setAttribute('tabindex', '-1'); el.className = 'lp-foot yt';
+      el.addEventListener('load', () => el.classList.add('on'));
+    } else if (f.kind === 'video') {
+      el = document.createElement('video'); el.className = 'lp-foot';
+      el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true;
+      el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
+      el.addEventListener('canplay', () => { el.classList.add('on'); const p = el.play(); if (p && p.catch) p.catch(() => {}); });
+      el.src = f.src;
+    } else {
+      el = document.createElement('img'); el.className = 'lp-foot'; el.alt = '';
+      el.addEventListener('load', () => el.classList.add('on'));
+      el.src = f.src;
+    }
+    el.addEventListener('error', () => el.remove());
+    return el;
+  }
   function attachFootage() {
-    const lp = $('live-page'), open = lp.classList.contains('open');
+    const lp = $('live-page'), open = lp.classList.contains('open') && !watching;
     lp.querySelectorAll('.lp-card').forEach((card) => {
       card.querySelectorAll('.lp-foot').forEach((n) => n.remove());
-      const f = open && card._foot ? parseFootage(card._foot) : null;
-      if (!f) return;
-      let el;
-      if (f.kind === 'yt') {
-        el = document.createElement('iframe');
-        el.src = 'https://www.youtube-nocookie.com/embed/' + f.id + '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + f.id + '&playsinline=1&modestbranding=1&rel=0';
-        el.allow = 'autoplay; encrypted-media'; el.setAttribute('tabindex', '-1'); el.className = 'lp-foot yt';
-        el.addEventListener('load', () => el.classList.add('on'));
-      } else if (f.kind === 'video') {
-        el = document.createElement('video'); el.className = 'lp-foot';
-        el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true;
-        el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
-        el.addEventListener('canplay', () => { el.classList.add('on'); const p = el.play(); if (p && p.catch) p.catch(() => {}); });
-        el.src = f.src;
-      } else {
-        el = document.createElement('img'); el.className = 'lp-foot'; el.alt = '';
-        el.addEventListener('load', () => el.classList.add('on'));
-        el.src = f.src;
-      }
-      el.addEventListener('error', () => el.remove());
-      card.insertBefore(el, card.querySelector('.lp-name'));
+      const el = open && card._foot ? makeFoot(card._foot) : null;
+      if (el) card.insertBefore(el, card.querySelector('.lp-name'));
     });
   }
 
@@ -2104,8 +2151,8 @@ window.GAMELOG_CONFIG = {
     }
   })();
 
-  /* ===== "Listen to this on…" (top-right of the main page) ===== */
-  let musicUrl = '', spApi = null, spLoading = false; const spQueue = [];
+  /* ===== "Listen to this on…" (top-right of the main page, with a preview card under it) ===== */
+  let musicUrl = '', musicMeta = { title: '', thumb: '' }, spApi = null, spLoading = false; const spQueue = [], metaCache = {};
   function parseMusic(u) {
     if (typeof u !== 'string') return null; u = u.trim(); if (!u || u.length > 400) return null;
     let m = u.match(/^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]{10,30})/);
@@ -2124,7 +2171,19 @@ window.GAMELOG_CONFIG = {
     if (!id && okList) return { kind: 'yt', list: okList };
     return null;
   }
-  function closeMusic() { const b = document.getElementById('music-bar'); if (b) b.remove(); }
+  const canonMusic = (i) => i.kind === 'spotify' ? 'https://open.spotify.com/' + i.type + '/' + i.id : i.id ? 'https://www.youtube.com/watch?v=' + i.id + (i.list ? '&list=' + i.list : '') : 'https://www.youtube.com/playlist?list=' + i.list;
+  async function fetchMusicMeta(info) {
+    const key = canonMusic(info); if (metaCache[key]) return metaCache[key];
+    const ep = info.kind === 'spotify' ? 'https://open.spotify.com/oembed?url=' + encodeURIComponent(key) : 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(key);
+    const r = await fetch(ep); if (!r.ok) throw new Error('meta');
+    const j = await r.json();
+    let thumb = /^https:\/\/[^\s"')]+$/.test(j.thumbnail_url || '') ? j.thumbnail_url : '';
+    if (!thumb && info.kind === 'yt' && info.id) thumb = 'https://i.ytimg.com/vi/' + info.id + '/hqdefault.jpg';
+    return (metaCache[key] = { title: String(j.title || '').slice(0, 140), thumb });
+  }
+  function stopMusic() {
+    $('ls-card').classList.remove('open'); $('ls-holder').replaceChildren(); renderListen();
+  }
   function withSpotifyApi(cb) {
     if (spApi) { cb(spApi); return; }
     spQueue.push(cb); if (spLoading) return; spLoading = true;
@@ -2134,14 +2193,11 @@ window.GAMELOG_CONFIG = {
     document.head.append(sc);
   }
   function playMusic(info, url) {
-    closeMusic();
-    const name = info.kind === 'spotify' ? 'Spotify' : 'YouTube', holder = h('div', { class: 'mb-holder' });
-    const bar = h('div', { class: 'music-bar glass', id: 'music-bar', role: 'region', 'aria-label': 'Music player' },
-      h('div', { class: 'mb-h' }, h('span', { text: '♪' }), h('b', { text: name }), h('a', { href: url, target: '_blank', rel: 'noopener', text: 'Open in ' + name }),
-        h('button', { type: 'button', class: 'mb-x', 'aria-label': 'Stop the music', text: '✕', onclick: closeMusic })), holder);
-    document.body.append(bar);
+    const card = $('ls-card'), holder = $('ls-holder'), name = info.kind === 'spotify' ? 'Spotify' : 'YouTube';
+    holder.replaceChildren(); card.classList.add('open');
+    $('ls-open').href = url; $('ls-open').textContent = 'Open in ' + name; $('ls-src').textContent = 'Now playing on ' + name;
     const plain = () => {
-      if (!bar.isConnected || holder.querySelector('iframe')) return;
+      if (!card.classList.contains('open') || holder.querySelector('iframe')) return;
       const f = document.createElement('iframe'); f.className = 'mb-f';
       if (info.kind === 'spotify') { f.src = 'https://open.spotify.com/embed/' + info.type + '/' + info.id + '?utm_source=generator&theme=0'; f.height = /^(track|episode)$/.test(info.type) ? '80' : '152'; }
       else {
@@ -2153,36 +2209,54 @@ window.GAMELOG_CONFIG = {
     };
     if (info.kind === 'spotify') {
       withSpotifyApi((api) => {
-        if (!bar.isConnected) return;
+        if (!card.classList.contains('open')) return;
         if (!api) { plain(); return; }
         const slot = h('div'); holder.replaceChildren(slot);
         api.createController(slot, { uri: 'spotify:' + info.type + ':' + info.id, width: '100%', height: /^(track|episode)$/.test(info.type) ? 80 : 152 }, (ctrl) => {
           ctrl.addListener('ready', () => { try { ctrl.play(); } catch (e) {} });
         });
       });
-      setTimeout(() => { if (bar.isConnected && !holder.querySelector('iframe')) plain(); }, 5000);
+      setTimeout(() => { if (card.classList.contains('open') && !holder.querySelector('iframe')) plain(); }, 5000);
     } else plain();
   }
-  function renderListen() {
-    const box = $('listen'), info = parseMusic(musicUrl);
-    box.hidden = !info && !isEditor;
-    $('ls-text').textContent = info ? 'Listen to this on ' + (info.kind === 'spotify' ? 'Spotify' : 'YouTube') : 'Listen to this on…';
-    $('ls-edit').hidden = !isEditor;
+  function toggleMusic() {
+    const info = parseMusic(musicUrl); if (!info) return;
+    if ($('ls-card').classList.contains('open')) stopMusic(); else playMusic(info, canonMusic(info));
   }
-  $('ls-main').addEventListener('click', () => {
-    const info = parseMusic(musicUrl);
-    if (info) playMusic(info, musicUrl.trim()); else if (isEditor) $('ls-edit').click();
-  });
-  $('ls-edit').addEventListener('click', () => {
+  function renderListen() {
+    const box = $('listen'), info = parseMusic(musicUrl), card = $('ls-card');
+    box.hidden = !info && !isEditor;
+    const name = info ? (info.kind === 'spotify' ? 'Spotify' : 'YouTube') : '';
+    $('ls-text').textContent = info ? 'Listen to this on ' + name : 'Listen to this on…';
+    $('ls-edit').hidden = !isEditor;
+    if (!info) { card.hidden = true; card.classList.remove('open', 'enter'); return; }
+    const wasHidden = card.hidden; card.hidden = false;
+    if (wasHidden) { card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter'); }
+    $('ls-title').textContent = musicMeta.title || 'Tap to listen';
+    if (!card.classList.contains('open')) $('ls-src').textContent = name + ' · tap to listen';
+    const th = $('ls-thumb'), t = /^https:\/\/[^\s"')]+$/.test(musicMeta.thumb || '') ? musicMeta.thumb : '';
+    th.style.backgroundImage = t ? 'url("' + t + '")' : '';
+  }
+  $('ls-main').addEventListener('click', () => { if (parseMusic(musicUrl)) toggleMusic(); else if (isEditor) $('ls-edit').click(); });
+  $('ls-row').addEventListener('click', toggleMusic);
+  $('ls-stop').addEventListener('click', stopMusic);
+  $('ls-edit').addEventListener('click', async () => {
     const v = window.prompt('Paste a Spotify or YouTube link (leave empty to remove it):', musicUrl || ''); if (v === null) return;
-    const t = v.trim();
-    if (t && !parseMusic(t)) { toast('That is not a Spotify or YouTube link.'); return; }
-    db.doc('settings/music').set({ url: t, updatedAt: Date.now() }).then(() => toast(t ? 'Music link saved' : 'Music link removed')).catch(() => toast('Could not save. Are you signed in as owner?'));
+    const t = v.trim(), info = parseMusic(t);
+    if (t && !info) { toast('That is not a Spotify or YouTube link.'); return; }
+    let meta = { title: '', thumb: '' };
+    if (info) { toast('Saving…'); try { meta = await Promise.race([fetchMusicMeta(info), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 6000))]); } catch (e) {} }
+    db.doc('settings/music').set({ url: t, title: meta.title, thumb: meta.thumb, updatedAt: Date.now() })
+      .then(() => toast(t ? 'Music link saved' : 'Music link removed')).catch(() => toast('Could not save. Are you signed in as owner?'));
   });
   db.collection('settings').onSnapshot((snap) => {
-    let u = ''; snap.docs.forEach((d) => { if (d.id === 'music') u = String((d.data() || {}).url || ''); });
-    if (u !== musicUrl) { musicUrl = u; if (!parseMusic(u)) closeMusic(); }
+    let d0 = null; snap.docs.forEach((d) => { if (d.id === 'music') d0 = d.data() || {}; });
+    const u = d0 ? String(d0.url || '') : '';
+    if (u !== musicUrl && $('ls-card').classList.contains('open')) stopMusic();
+    musicUrl = u; musicMeta = { title: d0 ? String(d0.title || '').slice(0, 140) : '', thumb: d0 ? String(d0.thumb || '') : '' };
     renderListen();
+    const info = parseMusic(u);
+    if (info && !musicMeta.title) fetchMusicMeta(info).then((m) => { if (u === musicUrl) { musicMeta = m; renderListen(); } }).catch(() => {});
   }, () => {});
 
   let firstRounds = true;
