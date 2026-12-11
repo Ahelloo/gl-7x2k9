@@ -148,6 +148,29 @@ ul{list-style:none;margin:0;padding:0}
 .f-year{flex:0 0 6.5rem}
 .jump{align-self:flex-start;display:inline-flex;gap:8px;align-items:center;padding:9px 18px;border-radius:999px;border:1px solid var(--line);background:var(--field);color:var(--fg);text-decoration:none;font-size:.85rem;font-weight:500;transition:border-color .3s}
 .jump:hover{border-color:var(--accent)}
+.jumps{display:flex;flex-wrap:wrap;gap:10px}
+.jump-live{border-color:var(--gold);color:var(--gold);font-weight:600}
+.jump-live:hover{border-color:var(--gold);background:rgba(232,196,106,.1)}
+/* A.G.O.T.Y LIVE: a full-screen page that slides in from the right */
+.live-page{position:fixed;inset:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px));
+  background:radial-gradient(ellipse at 20% 0%,#16352a 0,transparent 55%),var(--bg);transform:translateX(100%);visibility:hidden;transition:transform .65s cubic-bezier(.22,1,.36,1),visibility 0s .65s}
+.live-page.open{transform:none;visibility:visible;transition:transform .65s cubic-bezier(.22,1,.36,1),visibility 0s}
+.lp-in{max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:22px;min-height:100%}
+.lp-back{align-self:flex-start;padding:9px 18px;border-radius:999px;border:1px solid var(--line);background:var(--field);color:var(--fg);font:500 .85rem var(--font-b);cursor:pointer}
+.lp-back:hover{border-color:var(--accent)}
+.lp-head{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.lp-head h2{margin:0;font:700 clamp(2rem,6vw,4rem)/1 var(--font-d);letter-spacing:.06em;color:var(--gold)}
+.lp-head p{margin:0;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;font-size:.8rem}
+.lp-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;flex:1;align-content:center}
+.lp-card{position:relative;aspect-ratio:3/4;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--bg2);box-shadow:0 18px 50px rgba(0,0,0,.45);opacity:0;transform:translateX(60px)}
+.live-page.open .lp-card{opacity:1;transform:none;transition:opacity .7s ease,transform .8s cubic-bezier(.22,1,.36,1);transition-delay:calc(.3s + var(--i) * .09s)}
+.lp-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lp-card .lp-name{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 16px;background:linear-gradient(to top,rgba(5,11,8,.95),rgba(5,11,8,0));font:700 clamp(1rem,1.7vw,1.5rem)/1.15 var(--font-d);overflow-wrap:anywhere}
+.lp-card.empty{display:grid;place-items:center;border-style:dashed;color:var(--dim);font:700 3rem var(--font-d)}
+.lp-card .lp-letter{position:absolute;inset:0;display:grid;place-items:center;font:700 5rem var(--font-d);color:var(--dim)}
+@media (max-width:1000px){.lp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){.lp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-card:last-child:nth-child(odd){grid-column:1/-1;aspect-ratio:16/10}}
+@media (prefers-reduced-motion:reduce){.live-page,.live-page.open{transition:none}.live-page.open .lp-card{transition:none}}
 .empty{color:var(--muted);padding:24px 0;text-align:center}
 /* A.G.O.T.Y: one card per year with that year's best five */
 .agoty-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding-top:8px}
@@ -258,14 +281,12 @@ ul{list-style:none;margin:0;padding:0}
 .ynum{font-family:var(--font-d);font-weight:700;font-size:2.4rem;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
 .ycount{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .ranks{display:flex;flex-direction:column;gap:2px}
-.rank{display:grid;grid-template-columns:1.7rem minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 6px;margin:0 -6px;border-radius:10px;transition:background .3s}
+.rank{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 6px;margin:0 -6px;border-radius:10px;transition:background .3s}
 .rank:hover{background:rgba(126,224,181,.07)}
 .rn{display:inline-grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;border:1px solid var(--line);font-family:var(--font-m);font-size:.75rem;color:var(--muted)}
 .rank.r1 .rn{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:700;box-shadow:0 0 14px rgba(232,196,106,.6)}
 .rname{overflow-wrap:anywhere;font-weight:500}
-.rank.r1 .rname{font-weight:700}
 .rstars{color:var(--gold);letter-spacing:.1em;font-size:.82rem;white-space:nowrap}
-.ycard.ed .rank{grid-template-columns:1.7rem minmax(0,1fr) auto auto}
 .mvs{display:inline-flex;gap:4px}
 .mv{padding:2px 7px;font-size:.62rem;border-radius:6px}
 footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px}
@@ -323,7 +344,7 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
     <p class="eyebrow">Everything I've played</p>
     <h1><span class="ln"><span class="w">Every game,</span></span><span class="ln accent"><span class="w">rated.</span></span></h1>
     <p class="lede" id="lede">Watch this page. When I add, remove or rerate a game, it shows up here as it happens.</p>
-    <a class="jump" id="jump" href="#agoty">See the A.G.O.T.Y list ↓</a>
+    <div class="jumps"><a class="jump" id="jump" href="#agoty">See the A.G.O.T.Y list ↓</a><a class="jump jump-live" id="jump-live" href="#agoty-live">A.G.O.T.Y LIVE →</a></div>
   </section>
 
   <div class="ticker glass" id="ticker-wrap" hidden aria-label="Games and ratings"><ul id="ticker"></ul></div>
@@ -396,6 +417,13 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
   </section>
 
   <footer><span>Game Log</span><span>Updates live, no refresh needed</span><span>Game data and covers from <a href="https://rawg.io" target="_blank" rel="noopener noreferrer">RAWG</a></span></footer>
+</div>
+<div class="live-page" id="live-page" aria-hidden="true" role="dialog" aria-label="A.G.O.T.Y LIVE">
+  <div class="lp-in">
+    <button type="button" class="lp-back" id="lp-back">← Back</button>
+    <div class="lp-head"><h2>🌟 A.G.O.T.Y <span id="lp-year"></span></h2><p>The 5 nominees</p></div>
+    <div class="lp-grid" id="lp-grid"></div>
+  </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -909,7 +937,7 @@ window.GAMELOG_CONFIG = {
       const ol = h('ol', { class: 'ranks' });
       list.forEach((g, i) => {
         const li = h('li', { class: 'rank r' + (i + 1), 'data-key': y + ':' + g.id },
-          h('span', { class: 'rn', text: String(i + 1) }), h('span', { class: 'rname' }, coverImg(g.cover), g.name), h('span', { class: 'rstars', text: starsText(g.rating) }));
+          h('span', { class: 'rname' }, coverImg(g.cover), g.name), h('span', { class: 'rstars', text: starsText(g.rating) }));
         ol.append(li);
       });
       box.append(h('article', { class: 'ycard glass' + (isEditor ? ' ed' : '') },
@@ -932,6 +960,35 @@ window.GAMELOG_CONFIG = {
     }
     if (animate) items.forEach((li) => agotyKnown.add(li.dataset.key));
   }
+
+  /* A.G.O.T.Y LIVE page: big pictures of the newest year's nominees, in alphabetical order so no ranking shows. */
+  function renderLive() {
+    const noms = games.filter((g) => g.agoty && g.year);
+    const y = noms.length ? Math.max(...noms.map((g) => g.year)) : null;
+    const list = noms.filter((g) => g.year === y).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 5);
+    $('lp-year').textContent = y || '';
+    const box = $('lp-grid'); box.replaceChildren();
+    for (let i = 0; i < 5; i++) {
+      const g = list[i];
+      const card = h('div', { class: 'lp-card' + (g ? '' : ' empty'), style: '--i:' + i });
+      if (g) {
+        if (g.cover) { const im = h('img', { src: g.cover, alt: '' }); im.addEventListener('error', () => im.remove()); card.append(im); }
+        else card.append(h('span', { class: 'lp-letter', text: g.name.charAt(0).toUpperCase() }));
+        card.append(h('div', { class: 'lp-name', text: g.name }));
+      } else card.textContent = '?';
+      box.append(card);
+    }
+  }
+  (function liveNav() {
+    const lp = $('live-page'), root = document.documentElement;
+    const set = (on) => { lp.classList.toggle('open', on); lp.setAttribute('aria-hidden', String(!on)); root.style.overflow = on ? 'hidden' : ''; if (on) lp.scrollTop = 0; };
+    const back = () => { if (location.hash === '#agoty-live') history.back(); else set(false); };
+    $('jump-live').addEventListener('click', (ev) => { ev.preventDefault(); if (location.hash !== '#agoty-live') history.pushState(null, '', '#agoty-live'); set(true); });
+    $('lp-back').addEventListener('click', back);
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && lp.classList.contains('open')) back(); });
+    window.addEventListener('popstate', () => set(location.hash === '#agoty-live'));
+    if (location.hash === '#agoty-live') set(true);
+  })();
 
   function renderLast(animate) {
     const byYear = new Map();
@@ -988,7 +1045,7 @@ window.GAMELOG_CONFIG = {
     if (e.type === 'rated') return e.name + ' is now ' + starsText(toStars(e.rating));
     if (e.type === 'year') return e.name + ' moved to ' + e.year;
     if (e.type === 'agoty') return e.name + (e.on ? ' nominated for A.G.O.T.Y ' : ' removed from the A.G.O.T.Y nominees ') + e.year;
-    if (e.type === 'podium') return e.place ? e.name + ' is ' + PLACE_LABEL[e.place] + ' of ' + e.year : e.name + ' removed from the ' + e.year + ' results';
+    if (e.type === 'podium') return e.place ? 'See which game is the ' + ({ winner: 'A.G.O.T.Y', runner: 'Runner-up', third: 'Third Place' })[e.place] : 'The ' + e.year + ' A.G.O.T.Y results were updated';
     return 'Imported ' + e.count + ' games';
   }
 
@@ -1078,7 +1135,7 @@ window.GAMELOG_CONFIG = {
     dataReadyResolve();
     setLive('off', 'Live updates unavailable');
     $('lede').textContent = 'Sign in to claude.ai to see this list.';
-    renderGames(false); renderAgoty(false); renderLast(false); setupScrollFx();
+    renderGames(false); renderAgoty(false); renderLive(); renderLast(false); setupScrollFx();
     return;
   }
   try { isEditor = (await user?.canEdit()) ?? false; } catch (e) { isEditor = false; }
@@ -1419,7 +1476,7 @@ window.GAMELOG_CONFIG = {
     const sig = next.map((g) => [g.id, g.name, g.rating, g.year, g.agoty, g.agotyPos, g.podium, g.cover, g.note || ''].join('\u0001')).sort().join('\u0002');
     if (sig === lastSig) return;
     lastSig = sig;
-    const apply = () => { dataReadyResolve(); games = next; renderStats(); renderTicker(); renderGames(true); renderAgoty(true); renderLast(true); if (hasST) ScrollTrigger.refresh(); };
+    const apply = () => { dataReadyResolve(); games = next; renderStats(); renderTicker(); renderGames(true); renderAgoty(true); renderLive(); renderLast(true); if (hasST) ScrollTrigger.refresh(); };
     const gone = games.filter((g) => !next.some((n) => n.id === g.id));
     if (fx && introDone && gone.length) {
       const els = gone.map((g) => $('games').querySelector('[data-id="' + CSS.escape(g.id) + '"]')).filter(Boolean);
@@ -1489,7 +1546,7 @@ window.GAMELOG_CONFIG = {
     }
   })();
 
-  renderStats(); renderGames(false); renderAgoty(false); renderLast(false);
+  renderStats(); renderGames(false); renderAgoty(false); renderLive(); renderLast(false);
 })();
 </script>
 
