@@ -220,6 +220,16 @@ ul{list-style:none;margin:0;padding:0}
 .ls-pin{overflow:hidden;min-height:0}
 .ls-holder{padding-top:8px}
 .mb-f{width:100%;border:0;border-radius:12px;display:block}
+.sp-ghost{position:fixed;left:0;bottom:0;width:320px;height:152px;opacity:.02;pointer-events:none;z-index:-1;overflow:hidden}
+.sp-ghost iframe{width:320px;height:152px;border:0}
+.ls-prog{display:none;height:5px;margin:10px 6px 2px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.ls-prog i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--gold),#f6e2a0);transition:width .4s linear}
+.ls-card.ghost .ls-prog{display:block}
+.ls-card.ghost .ls-holder{display:none}
+.ls-pp{display:none;width:34px;height:34px;padding:0!important;border-radius:50%!important;place-items:center;font-size:.8rem}
+.ls-card.ghost .ls-pp{display:inline-grid}
+.ls-btns{display:flex;gap:8px;align-items:center}
+.ls-card.paused .ls-eq i,.ls-card.paused .ls-thumb{animation-play-state:paused}
 .ls-foot{display:flex;justify-content:space-between;align-items:center;font-size:.74rem;padding:8px 6px 2px}
 .ls-foot a{color:var(--gold);text-decoration:none}
 .listen-wrap .ls-foot button{padding:4px 12px;border-radius:999px;font-size:.74rem}
@@ -458,7 +468,7 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
           <span class="ls-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span class="ls-play" aria-hidden="true">▶</span>
         </button>
-        <div class="ls-player"><div class="ls-pin"><div class="ls-holder" id="ls-holder"></div><div class="ls-foot"><a id="ls-open" href="#" target="_blank" rel="noopener">Open</a><button type="button" id="ls-stop">Stop</button></div></div></div>
+        <div class="ls-player"><div class="ls-pin"><div class="ls-holder" id="ls-holder"></div><div class="ls-prog" id="ls-prog"><i id="ls-bar"></i></div><div class="ls-foot"><a id="ls-open" href="#" target="_blank" rel="noopener">Open</a><span class="ls-btns"><button type="button" class="ls-pp" id="ls-pp" aria-label="Pause or resume"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><button type="button" id="ls-stop">Stop</button></span></div></div></div>
       </div>
     </div>
   </div>
@@ -2152,6 +2162,7 @@ window.GAMELOG_CONFIG = {
   })();
 
   /* ===== "Listen to this on…" (top-right of the main page, with a preview card under it) ===== */
+  let spCtrl = null, spRun = 0; const gh = document.createElement('div'); gh.id = 'sp-ghost'; gh.className = 'sp-ghost'; gh.setAttribute('aria-hidden', 'true'); document.body.append(gh);
   let musicUrl = '', musicMeta = { title: '', thumb: '' }, spApi = null, spLoading = false; const spQueue = [], metaCache = {};
   function parseMusic(u) {
     if (typeof u !== 'string') return null; u = u.trim(); if (!u || u.length > 400) return null;
@@ -2182,7 +2193,9 @@ window.GAMELOG_CONFIG = {
     return (metaCache[key] = { title: String(j.title || '').slice(0, 140), thumb });
   }
   function stopMusic() {
-    $('ls-card').classList.remove('open'); $('ls-holder').replaceChildren(); renderListen();
+    spRun++; if (spCtrl) { try { spCtrl.destroy(); } catch (e) {} spCtrl = null; }
+    $('sp-ghost').replaceChildren(); $('ls-bar').style.width = '0';
+    $('ls-card').classList.remove('open', 'ghost', 'paused'); $('ls-holder').replaceChildren(); renderListen();
   }
   function withSpotifyApi(cb) {
     if (spApi) { cb(spApi); return; }
@@ -2208,15 +2221,31 @@ window.GAMELOG_CONFIG = {
       holder.replaceChildren(f);
     };
     if (info.kind === 'spotify') {
+      const run = ++spRun; let started = false;
+      const alive = () => run === spRun && card.classList.contains('open');
+      const fallback = () => {
+        if (!alive() || started) return;
+        if (spCtrl) { try { spCtrl.destroy(); } catch (e) {} spCtrl = null; }
+        gh.replaceChildren(); card.classList.remove('ghost', 'paused'); plain();
+      };
       withSpotifyApi((api) => {
-        if (!card.classList.contains('open')) return;
-        if (!api) { plain(); return; }
-        const slot = h('div'); holder.replaceChildren(slot);
-        api.createController(slot, { uri: 'spotify:' + info.type + ':' + info.id, width: '100%', height: /^(track|episode)$/.test(info.type) ? 80 : 152 }, (ctrl) => {
+        if (!alive()) return;
+        if (!api) { fallback(); return; }
+        const slot = h('div'); gh.replaceChildren(slot); card.classList.add('ghost');
+        api.createController(slot, { uri: 'spotify:' + info.type + ':' + info.id, width: 320, height: 152 }, (ctrl) => {
+          if (!alive()) { try { ctrl.destroy(); } catch (e) {} return; }
+          spCtrl = ctrl;
           ctrl.addListener('ready', () => { try { ctrl.play(); } catch (e) {} });
+          ctrl.addListener('playback_update', (ev) => {
+            if (!alive() || !ev || !ev.data) return; const d = ev.data;
+            if (!d.isPaused) started = true;
+            card.classList.toggle('paused', !!d.isPaused);
+            $('ls-pp').innerHTML = d.isPaused ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>' : '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+            if (d.duration > 0) $('ls-bar').style.width = Math.min(100, d.position / d.duration * 100) + '%';
+          });
         });
       });
-      setTimeout(() => { if (card.classList.contains('open') && !holder.querySelector('iframe')) plain(); }, 5000);
+      setTimeout(fallback, 7000);
     } else plain();
   }
   function toggleMusic() {
@@ -2240,6 +2269,7 @@ window.GAMELOG_CONFIG = {
   $('ls-main').addEventListener('click', () => { if (parseMusic(musicUrl)) toggleMusic(); else if (isEditor) $('ls-edit').click(); });
   $('ls-row').addEventListener('click', toggleMusic);
   $('ls-stop').addEventListener('click', stopMusic);
+  $('ls-pp').addEventListener('click', () => { if (spCtrl) { try { spCtrl.togglePlay(); } catch (e) {} } });
   $('ls-edit').addEventListener('click', async () => {
     const v = window.prompt('Paste a Spotify or YouTube link (leave empty to remove it):', musicUrl || ''); if (v === null) return;
     const t = v.trim(), info = parseMusic(t);
