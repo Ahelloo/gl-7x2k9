@@ -96,6 +96,7 @@ h1{font-size:clamp(2.8rem,9.5vw,6.6rem);line-height:.95;letter-spacing:-.045em;f
 .news-slide{grid-area:1/1;display:flex;align-items:center;gap:14px;min-height:58px;min-width:0;opacity:0;visibility:hidden;transform:translateX(28px);transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1),visibility 0s .7s}
 .news-slide.before{transform:translateX(-28px)}
 .news-slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.news-slide video{flex:none;width:min(26%,120px);aspect-ratio:16/10;object-fit:cover;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 .news-slide img{flex:none;width:min(26%,120px);aspect-ratio:16/10;object-fit:cover;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 .news-slide.on img{animation:nImg .8s cubic-bezier(.2,.8,.2,1) both}
 .news-text{flex:1;min-width:0;font-weight:700;font-size:clamp(1rem,2vw,1.3rem);line-height:1.28;white-space:pre-wrap;overflow-wrap:anywhere;perspective:600px}
@@ -139,6 +140,7 @@ h1{font-size:clamp(2.8rem,9.5vw,6.6rem);line-height:.95;letter-spacing:-.045em;f
 /* settings */
 .theme-pfp{position:absolute;top:7px;left:44px;z-index:40;width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid var(--accent);box-shadow:0 0 14px rgba(var(--acc-rgb),.45);animation:setIn .5s cubic-bezier(.2,1.2,.3,1) both}
 #bgpic,#bgflow{position:fixed;z-index:0;pointer-events:none;opacity:0;transition:opacity .9s}
+#bgvid{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none;opacity:0;transition:opacity .9s;background:transparent}
 #bgpic{inset:-4%;background:center/cover no-repeat}
 #bgpic.zoom{animation:bgZoom 30s ease-in-out infinite alternate}
 @keyframes bgZoom{to{transform:scale(1.12) translate(-1.5%,-1%)}}
@@ -596,7 +598,7 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
   </div>
 </div>
 <script>try{var __l=JSON.parse(localStorage.getItem("gl-ld")||"null");if(__l){if(typeof __l.tag==="string"&&__l.tag)document.querySelector(".ld-tag").textContent=__l.tag;if(typeof __l.icon==="string"&&__l.icon)document.querySelector(".ld-star").textContent=__l.icon}}catch(e){}</script>
-<div id="bgpic" aria-hidden="true"></div><div id="bgflow" aria-hidden="true"></div>
+<div id="bgpic" aria-hidden="true"></div><video id="bgvid" muted loop playsinline preload="auto" aria-hidden="true" disablepictureinpicture></video><div id="bgflow" aria-hidden="true"></div>
 <div id="fxlayer" aria-hidden="true"><div class="fx-fog a"></div><div class="fx-fog b"></div><div class="fx-flick"></div><div class="fx-scan"></div><div class="fx-grain"></div><div class="fx-vig"></div></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="progress" id="progress" aria-hidden="true"></div>
@@ -1331,6 +1333,8 @@ window.GAMELOG_CONFIG = {
   }
 
   /* A.G.O.T.Y LIVE page: big pictures (+ optional footage) of the newest year's nominees, alphabetical so no ranking shows. */
+  const isVid = (u) => typeof u === 'string' && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(u);
+  const mkVid = (u, cls, play) => { const v = h('video', { class: cls || '', muted: '', loop: '', playsinline: '', preload: play ? 'auto' : 'metadata', 'aria-hidden': 'true', disablepictureinpicture: '' }); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('webkit-playsinline', ''); v.src = u; if (play && !reduce) { v.autoplay = true; const pp = v.play(); if (pp && pp.catch) pp.catch(() => {}); } return v; };
   const MEDIA_OK = (u) => typeof u === 'string' && u.length < 600 && (/^https:\/\/[^\s]+$/.test(u) || /^media\/[\w.\-\/]+$/.test(u));
   function parseFootage(u) {
     if (!MEDIA_OK(u)) return null;
@@ -2546,7 +2550,7 @@ window.GAMELOG_CONFIG = {
   }
   function newsSlide(it, on) {
     const sl = h('div', { class: 'news-slide' + (on ? ' on' : '') });
-    if (it.img && NEWS_IMG_OK(it.img)) { const im = h('img', { src: it.img, alt: '', loading: 'lazy' }); im.addEventListener('error', () => im.remove()); sl.append(im); }
+    if (it.img && NEWS_IMG_OK(it.img)) { if (isVid(it.img)) { const vv = mkVid(it.img, '', !!on); vv.addEventListener('error', () => vv.remove()); sl.append(vv); } else { const im = h('img', { src: it.img, alt: '', loading: 'lazy' }); im.addEventListener('error', () => im.remove()); sl.append(im); } }
     const fk = NEWS_FONTS[it.font] ? it.font : 'grotesk', ak = NEWS_ANIMS[it.anim] ? it.anim : 'fade', col = NEWS_COLOR_OK(it.color) ? it.color : '#f4f1ea';
     const t = h('div', { class: 'news-text an-' + ak }); t.style.color = col; t.style.setProperty('--nc', col);
     t.style.fontFamily = NEWS_FONTS[fk][1]; t.style.fontSize = 'calc(clamp(1rem,2vw,1.3rem) * ' + NEWS_FONTS[fk][2] + ')';
@@ -2567,7 +2571,7 @@ window.GAMELOG_CONFIG = {
   function newsGo(i) {
     const tr = $('news-track'), n = newsItems.length; if (!n) return;
     newsIdx = ((i % n) + n) % n;
-    [...tr.children].forEach((sl, k) => { sl.classList.toggle('on', k === newsIdx); sl.classList.toggle('before', k < newsIdx); });
+    [...tr.children].forEach((sl, k) => { sl.classList.toggle('on', k === newsIdx); sl.classList.toggle('before', k < newsIdx); const vv = sl.querySelector && sl.querySelector('video'); if (vv) { if (k === newsIdx && !reduce) { const pp = vv.play(); if (pp && pp.catch) pp.catch(() => {}); } else vv.pause(); } });
     newsDots();
   }
   function newsTick() {
@@ -2605,7 +2609,7 @@ window.GAMELOG_CONFIG = {
     let editId = null, color = NEWS_COLORS[0], img = '', font = 'grotesk', anim = 'fade';
     const ta = h('textarea', { maxlength: '400', placeholder: 'Write your news here…', 'aria-label': 'News text' });
     const list = h('div', { class: 'nw-list' }), prev = h('div', { class: 'nw-prev' }), sw = h('div', { class: 'nw-sw' }), fontRow = h('div', { class: 'nw-chips' }), animRow = h('div', { class: 'nw-chips' });
-    const link = h('input', { type: 'url', placeholder: 'Paste a picture link (optional)', 'aria-label': 'Picture link' });
+    const link = h('input', { type: 'url', placeholder: 'Picture, GIF or video link (media/clip.mp4 or https://…)', 'aria-label': 'Picture link' });
     const colorIn = h('input', { type: 'color', value: color, 'aria-label': 'Custom text color' });
     const post = h('button', { type: 'button', class: 'primary', text: 'Post news' });
     const cancel = h('button', { type: 'button', text: 'Cancel editing', hidden: true });
@@ -2630,13 +2634,13 @@ window.GAMELOG_CONFIG = {
       newsItems.forEach((it) => {
         const t = h('span', { text: (it.img ? '🖼 ' : '') + (it.text || '(photo only)') }); t.style.color = NEWS_COLOR_OK(it.color) ? it.color : '';
         const ed = h('button', { type: 'button', text: 'Edit' }), del = h('button', { type: 'button', class: 'danger', text: 'Delete' });
-        ed.addEventListener('click', () => { editId = it.id; ta.value = it.text || ''; color = NEWS_COLOR_OK(it.color) ? it.color : NEWS_COLORS[0]; colorIn.value = color; img = it.img || ''; link.value = /^https:/.test(img) ? img : ''; font = NEWS_FONTS[it.font] ? it.font : 'grotesk'; anim = NEWS_ANIMS[it.anim] ? it.anim : 'fade'; post.textContent = 'Save changes'; cancel.hidden = false; drawSw(); drawChips(); drawPrev(); ta.focus(); });
+        ed.addEventListener('click', () => { editId = it.id; ta.value = it.text || ''; color = NEWS_COLOR_OK(it.color) ? it.color : NEWS_COLORS[0]; colorIn.value = color; img = it.img || ''; link.value = img && !/^data:/.test(img) ? img : ''; font = NEWS_FONTS[it.font] ? it.font : 'grotesk'; anim = NEWS_ANIMS[it.anim] ? it.anim : 'fade'; post.textContent = 'Save changes'; cancel.hidden = false; drawSw(); drawChips(); drawPrev(); ta.focus(); });
         del.addEventListener('click', () => { if (!confirm('Delete this news?')) return; db.doc('news/' + it.id).delete().then(() => { toast('News deleted'); if (editId === it.id) reset(); }).catch(() => toast('Could not delete. Are you signed in as owner?')); });
         list.append(h('div', { class: 'nw-item' }, t, ed, del));
       });
     };
     newsModal = h('div', { class: 'lp-modal', role: 'dialog', 'aria-label': 'Edit news' });
-    const useLink = () => { const u = link.value.trim(); if (!u) { img = ''; drawPrev(); return; } if (!MEDIA_OK(u) || !/^https:/.test(u)) { toast('The link must start with https://'); return; } img = u; drawPrev(); };
+    const useLink = () => { const u = link.value.trim(); if (!u) { img = ''; drawPrev(); return; } if (!MEDIA_OK(u)) { toast('The link must start with https:// or media/'); return; } img = u; drawPrev(); };
     const upPhoto = () => pickFile((file) => { toast('Preparing your photo…'); fileToNews(file).then((d) => { img = d; link.value = ''; drawPrev(); }).catch(() => toast('That image could not be used. Try a JPG or PNG photo.')); });
     post.addEventListener('click', async () => {
       const text = ta.value.trim(); if (!text && !img) { toast('Write something or add a photo first.'); return; }
@@ -2688,7 +2692,7 @@ window.GAMELOG_CONFIG = {
     const ln = h('span', { class: 'ln' + (l.a ? ' accent' : '') }), w = h('span', { class: 'w' });
     let im = null;
     if (l.img && HERO_IMG_OK(l.img)) {
-      im = h('img', { class: 'hero-img', src: l.img, alt: l.t || '', draggable: 'false' }); im.style.height = (0.95 * l.s / 100).toFixed(3) + 'em';
+      im = isVid(l.img) ? mkVid(l.img, 'hero-img', true) : h('img', { class: 'hero-img', src: l.img, alt: l.t || '', draggable: 'false' }); im.style.height = (0.95 * l.s / 100).toFixed(3) + 'em';
       im.addEventListener('error', () => im.remove());
     }
     if (im && (l.p === 'replace' || !l.t.trim())) w.append(im);
@@ -2745,7 +2749,7 @@ window.GAMELOG_CONFIG = {
         const pos = h('select', { 'aria-label': 'Picture position' }, ...[['replace', 'Picture replaces text'], ['before', 'Picture before text'], ['after', 'Picture after text']].map(([v, n]) => h('option', { value: v, text: n })));
         pos.value = l.p; pos.addEventListener('change', () => { l.p = pos.value; drawPrev(); });
         const sz = h('input', { type: 'range', min: '40', max: '300', step: '5', value: String(l.s), 'aria-label': 'Picture size' }); sz.addEventListener('input', () => { l.s = +sz.value; drawPrev(); });
-        const link = h('input', { type: 'url', placeholder: 'Picture link (PNG with transparent background works best)', value: l.img && !/^data:/.test(l.img) ? l.img : '', 'aria-label': 'Picture link' });
+        const link = h('input', { type: 'url', placeholder: 'Picture or video link (PNG with transparent background works best; media/clip.mp4 also works)', value: l.img && !/^data:/.test(l.img) ? l.img : '', 'aria-label': 'Picture link' });
         const useLink = () => { const u = link.value.trim(); if (!u) { l.img = ''; drawPrev(); return; } if (!MEDIA_OK(u)) { toast('The link must start with https:// or media/'); return; } l.img = u; drawPrev(); };
         const up = () => pickFile((file) => { toast('Preparing your picture…'); fileToHero(file).then((d) => { l.img = d; link.value = ''; if (total() > 800000) { l.img = ''; toast('Too many big pictures. Use a link or the media folder for this one.'); } drawPrev(); }).catch(() => toast('That image could not be used. Try a PNG or WebP picture.')); });
         const rm = h('button', { type: 'button', class: 'danger', text: 'Remove line', onclick: () => { m.lines.splice(k, 1); drawLines(); drawPrev(); } });
@@ -2849,9 +2853,10 @@ window.GAMELOG_CONFIG = {
   }
   function clearCustomLook(keep) {
     const r = document.documentElement; appliedKeys.forEach((k) => r.style.removeProperty(k)); appliedKeys = [];
-    ['bgflow', 'bgpic'].forEach((id) => { $(id).classList.remove('on', 'zoom'); $(id).style.opacity = ''; });
+    ['bgflow', 'bgpic', 'bgvid'].forEach((id) => { $(id).classList.remove('on', 'zoom'); $(id).style.opacity = ''; });
     $('theme-pfp').hidden = true; $('fxlayer').classList.remove('on'); r.classList.remove('glow'); clickFx = null;
-    if (!keep) { ensureFont('GLHead', ''); ensureFont('GLBody', ''); setAmbience(null); if (curThemeHero) { curThemeHero = null; refreshHero(); } }
+    if (!keep) { const bv = $('bgvid'); if (bv.getAttribute('data-src')) { bv.pause(); bv.removeAttribute('src'); bv.removeAttribute('data-src'); bv.load(); }
+      ensureFont('GLHead', ''); ensureFont('GLBody', ''); setAmbience(null); if (curThemeHero) { curThemeHero = null; refreshHero(); } }
   }
   function applyCustomLook(t, preview) {
     const r = document.documentElement, v = themeVars(t); clearCustomLook(true);
@@ -2859,7 +2864,14 @@ window.GAMELOG_CONFIG = {
     r.setAttribute('data-theme', 'custom');
     const mt = $('meta-theme'); if (mt) mt.setAttribute('content', t.c.bg);
     const fl = $('bgflow'); if (t.flow.on) { fl.style.setProperty('--f1', t.flow.c1); fl.style.setProperty('--f2', t.flow.c2); fl.style.setProperty('--f3', t.flow.c3); fl.style.setProperty('--fs', t.flow.speed + 's'); fl.classList.add('on'); }
-    const pc = $('bgpic'); if (t.pic.url) { pc.style.backgroundImage = 'url("' + t.pic.url + '")'; pc.style.opacity = String(t.pic.dim); pc.classList.toggle('zoom', t.pic.zoom); }
+    const pc = $('bgpic'), bv = $('bgvid');
+    if (t.pic.url && isVid(t.pic.url)) {
+      if (bv.getAttribute('data-src') !== t.pic.url) { bv.setAttribute('data-src', t.pic.url); bv.src = t.pic.url; }
+      bv.muted = true; bv.style.opacity = String(t.pic.dim); if (!reduce) { const pp = bv.play(); if (pp && pp.catch) pp.catch(() => {}); }
+    } else {
+      if (bv.getAttribute('data-src')) { bv.pause(); bv.removeAttribute('src'); bv.removeAttribute('data-src'); bv.load(); }
+      if (t.pic.url) { pc.style.backgroundImage = 'url("' + t.pic.url + '")'; pc.style.opacity = String(t.pic.dim); pc.classList.toggle('zoom', t.pic.zoom); }
+    }
     const pf = $('theme-pfp'); if (t.pfp && !preview) { pf.src = t.pfp; pf.title = t.name; pf.hidden = false; }
     // atmosphere
     const f = t.fx, fxl = $('fxlayer');
@@ -3019,7 +3031,7 @@ window.GAMELOG_CONFIG = {
     // flow + picture
     const flowBox = h('div', { class: 'tb-sub' }, check('Flowing gradient background', d.flow, 'on'), h('div', { class: 'tb-colors' }, colorLbl('Color 1', d.flow, 'c1'), colorLbl('Color 2', d.flow, 'c2'), colorLbl('Color 3', d.flow, 'c3')), slider('Slow ↔ fast', d.flow, 'speed', 6, 60, 1, (v) => v + 's'));
     flowBox.querySelector('input[type=range]').style.direction = 'rtl';
-    const picLink = h('input', { type: 'url', placeholder: 'Picture or GIF link (https://…)', value: d.pic.url && !/^data:/.test(d.pic.url) ? d.pic.url : '' });
+    const picLink = h('input', { type: 'url', placeholder: 'Picture, GIF or video link (media/bg.mp4 or https://…)', value: d.pic.url && !/^data:/.test(d.pic.url) ? d.pic.url : '' });
     picLink.addEventListener('change', () => { const u = picLink.value.trim(); if (u && !MEDIA_OK(u)) { toast('The link must start with https://'); return; } d.pic.url = u; pv(); });
     const picUp = h('button', { type: 'button', text: 'Upload picture', onclick: () => pickFile((f) => imgToData(f, { max: 1600, mime: 'image/jpeg', q: .8, limit: 320000 }).then((x) => { d.pic.url = x; picLink.value = ''; pv(); }).catch(() => toast('That picture could not be used.'))) });
     const picBox = h('div', { class: 'tb-sub' }, h('div', { class: 'lp-mrow' }, picLink, picUp, h('button', { type: 'button', class: 'danger', text: 'None', onclick: () => { d.pic.url = ''; picLink.value = ''; pv(); } })), slider('Brightness', d.pic, 'dim', .1, 1, .05, (v) => Math.round(v * 100) + '%'), check('Slow zoom movement', d.pic, 'zoom'));
@@ -3078,7 +3090,7 @@ window.GAMELOG_CONFIG = {
       sec('Headline font'), chips(Object.keys(NEWS_FONTS).map((k) => [k, NEWS_FONTS[k][0], NEWS_FONTS[k][1]]), () => d.fd, (k) => { d.fd = k; }),
       sec('Text font'), chips(Object.keys(BODY_FONTS).map((k) => [k, BODY_FONTS[k][0], BODY_FONTS[k][1]]), () => d.fb, (k) => { d.fb = k; }),
       sec('Your own game font (optional)'), h('p', { class: 'lp-note', text: 'Use the font from the game itself. WOFF2, WOFF, TTF or OTF. Small files can be uploaded; for bigger ones, put the file in the media folder on GitHub and paste its path.' }), fontBlock('Headline font file', 'cfd'), fontBlock('Text font file', 'cfb'),
-      sec('Moving background'), flowBox, h('p', { class: 'lp-note', text: 'Optional picture or GIF behind everything:' }), picBox,
+      sec('Moving background'), flowBox, h('p', { class: 'lp-note', text: 'Optional picture, GIF or video (MP4 / WebM / MOV) behind everything. For a video, paste the media/ path, e.g. media/fog.mp4. It plays silently on a loop:' }), picBox,
       sec('Floating animation'), chips(bgOpts, () => d.bg, (k) => { d.bg = k; }), own,
       sec('Atmosphere'), fxBox, sec('Tap / click effect'), ckBox, sec('Theme sound'), ambBox, sec('Loading screen'), ldBox, sec('Headline for this theme'), heroBox,
       h('div', { class: 'lp-mrow' }, save, del, h('button', { type: 'button', text: 'Cancel', onclick: closeThemeBuilder })));
