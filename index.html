@@ -60,7 +60,38 @@ h1{font-size:clamp(2.8rem,9.5vw,6.6rem);line-height:.95;letter-spacing:-.045em;f
 .ticker li b{font-weight:600}
 .ticker li span{font-size:.85rem;color:var(--gold);letter-spacing:.1em}
 .ticker li::after{content:"◆";margin-left:24px;font-size:.55rem;color:var(--dim);align-self:center}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:12px}
+.stats{display:grid;grid-template-columns:minmax(10rem,1fr) 2.4fr;gap:12px}
+@media(max-width:620px){.stats{grid-template-columns:1fr}}
+.stats:not(:has(.news:not([hidden]))){grid-template-columns:minmax(10rem,22rem)}
+.jump[hidden],.news[hidden]{display:none}
+.live-toggle{cursor:pointer;font:inherit;font-size:.8rem;color:var(--dim)}
+.live-toggle.on{border-color:rgba(232,196,106,.5);color:var(--gold)}
+.jump-live.is-off{opacity:.5;border-style:dashed}
+.news{border-radius:18px;padding:14px 18px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow:hidden}
+.news-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.news-edit{padding:4px 12px;border-radius:999px;font-size:.74rem}
+.news-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:12px;outline:none}
+.news-track::-webkit-scrollbar{display:none}
+.news-slide{flex:0 0 100%;scroll-snap-align:start;box-sizing:border-box;display:flex;align-items:center;gap:16px;min-height:112px;padding:2px 2px 4px;min-width:0}
+.news-slide img{flex:none;width:min(38%,190px);aspect-ratio:4/3;object-fit:cover;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.news-text{flex:1;min-width:0;font-family:var(--font-d);font-weight:600;font-size:clamp(1.05rem,2.3vw,1.45rem);line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere}
+.news-slide.pop .news-text{animation:newsIn .7s cubic-bezier(.2,.8,.2,1) both}
+.news-slide.pop img{animation:newsIn .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes newsIn{from{opacity:0;transform:translateX(18px)}}
+.news-dots{display:flex;justify-content:center;gap:7px;min-height:8px}
+.news-dots button{width:7px;height:7px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.22);cursor:pointer;transition:width .35s,background .35s}
+.news-dots button.on{width:22px;background:var(--gold)}
+.news-empty{color:var(--dim);font-size:.9rem}
+.nw-sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nw-sw button{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.nw-sw button.on{border-color:#fff}
+.nw-sw input[type=color]{width:34px;height:30px;padding:0;border:0;background:none;cursor:pointer}
+.nw-list{display:flex;flex-direction:column;gap:6px}
+.nw-item{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.nw-item span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.85rem}
+.nw-item button{padding:4px 10px;border-radius:999px;font-size:.74rem}
+.nw-prev{border:1px dashed var(--line);border-radius:14px;padding:10px}
+.lp-mcard textarea{width:100%;min-height:84px;resize:vertical;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--fg);box-sizing:border-box}
 .stat{border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .big{font-family:var(--font-d);font-weight:700;font-size:clamp(2rem,4.5vw,3rem);letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .lbl{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
@@ -477,15 +508,18 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
     <p class="eyebrow">Everything I've played</p>
     <h1><span class="ln"><span class="w">Every game,</span></span><span class="ln accent"><span class="w">rated.</span></span></h1>
     <p class="lede" id="lede">Watch this page. When I add, remove or rerate a game, it shows up here as it happens.</p>
-    <div class="jumps"><a class="jump" id="jump" href="#agoty">See the A.G.O.T.Y list ↓</a><a class="jump jump-live" id="jump-live" href="#agoty-live">A.G.O.T.Y LIVE →</a></div>
+    <div class="jumps"><a class="jump" id="jump" href="#agoty">See the A.G.O.T.Y list ↓</a><a class="jump jump-live" id="jump-live" href="#agoty-live">A.G.O.T.Y LIVE →</a><button type="button" class="jump live-toggle" id="live-toggle" hidden></button></div>
   </section>
 
   <div class="ticker glass" id="ticker-wrap" hidden aria-label="Games and ratings"><ul id="ticker"></ul></div>
 
   <section class="stats" aria-label="Totals">
     <div class="stat glass"><div class="big" id="s-count">–</div><div class="lbl">Games played</div></div>
-    <div class="stat glass"><div class="big" id="s-avg">–</div><div class="lbl">Average stars</div></div>
-    <div class="stat glass"><div class="big" id="s-top">–</div><div class="lbl">Top rated</div></div>
+    <div class="news glass" id="news" hidden aria-label="News">
+      <div class="news-head"><span class="lbl">News</span><button type="button" class="news-edit" id="news-edit" hidden>✎ Edit news</button></div>
+      <div class="news-track" id="news-track" tabindex="0"></div>
+      <div class="news-dots" id="news-dots"></div>
+    </div>
   </section>
 
   <section class="panel glass owner" id="owner" hidden aria-label="Edit the list">
@@ -971,21 +1005,7 @@ window.GAMELOG_CONFIG = {
   }
 
   /* ---------- rendering ---------- */
-  function renderStats() {
-    tweenNum($('s-count'), games.length, 0, .9);
-    if (!games.length) { $('s-avg').textContent = '–'; $('s-avg').dataset.v = '0'; setTop('–'); return; }
-    const avg = games.reduce((a, g) => a + g.rating, 0) / games.length;
-    tweenNum($('s-avg'), avg, 1, 1.1);
-    const top = games.reduce((a, g) => (g.rating > a.rating ? g : a), games[0]);
-    setTop(top.name);
-  }
-  function setTop(name) {
-    const el = $('s-top');
-    if (el.textContent === String(name)) return;
-    el.textContent = String(name);
-    el.style.fontSize = String(name).length > 14 ? '1.5rem' : '';
-    if (fx) gsap.fromTo(el, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .7, ease: 'expo.out', clearProps: 'transform,opacity' });
-  }
+  function renderStats() { tweenNum($('s-count'), games.length, 0, .9); }
 
   function renderTicker() {
     const top = games.slice().sort((a, b) => b.rating - a.rating).slice(0, 24);
@@ -1672,7 +1692,7 @@ window.GAMELOG_CONFIG = {
 
   function buildAgotyTitle() {
     const t = $('agoty-title'); if (!t) return;
-    const full = 'A.G.O.T.Y ' + thisYear;
+    const full = 'A.G.O.T.Y';
     t.setAttribute('aria-label', full);
     let i = 0;
     for (const c of full) {
@@ -2280,7 +2300,8 @@ window.GAMELOG_CONFIG = {
       .then(() => toast(t ? 'Music link saved' : 'Music link removed')).catch(() => toast('Could not save. Are you signed in as owner?'));
   });
   db.collection('settings').onSnapshot((snap) => {
-    let d0 = null; snap.docs.forEach((d) => { if (d.id === 'music') d0 = d.data() || {}; });
+    let d0 = null, ui0 = null; snap.docs.forEach((d) => { if (d.id === 'music') d0 = d.data() || {}; if (d.id === 'ui') ui0 = d.data() || {}; });
+    liveBtnOn = !(ui0 && ui0.liveBtn === false); renderLiveBtn();
     const u = d0 ? String(d0.url || '') : '';
     if (u !== musicUrl && $('ls-card').classList.contains('open')) stopMusic();
     musicUrl = u; musicMeta = { title: d0 ? String(d0.title || '').slice(0, 140) : '', thumb: d0 ? String(d0.thumb || '') : '' };
@@ -2288,6 +2309,151 @@ window.GAMELOG_CONFIG = {
     const info = parseMusic(u);
     if (info && !musicMeta.title) fetchMusicMeta(info).then((m) => { if (u === musicUrl) { musicMeta = m; renderListen(); } }).catch(() => {});
   }, () => {});
+
+
+  /* ===== News widget (replaces the average / top-rated boxes) ===== */
+  let newsItems = [], newsIdx = 0, newsTimer = null, newsHold = false;
+  const NEWS_COLORS = ['#f4f1ea', '#e8c46a', '#7ee0a8', '#ff8a7a', '#7fb8ff', '#d49bff'];
+  const NEWS_COLOR_OK = (c) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
+  const NEWS_IMG_OK = (u) => MEDIA_OK(u) || (typeof u === 'string' && u.length < 330000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u));
+  function fileToNews(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type)) { reject(new Error('type')); return; }
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let scale = Math.min(1, 900 / Math.max(img.width, img.height, 1)), q = .82;
+        for (let tries = 0; tries < 8; tries++) {
+          const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          const d = c.toDataURL('image/jpeg', q);
+          if (/^data:image\/jpeg;base64,/.test(d) && d.length <= 320000) { resolve(d); return; }
+          scale *= .8; q = Math.max(.5, q - .05);
+        }
+        reject(new Error('size'));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load')); };
+      img.src = url;
+    });
+  }
+  function newsSlide(it) {
+    const sl = h('div', { class: 'news-slide' });
+    if (it.img && NEWS_IMG_OK(it.img)) { const im = h('img', { src: it.img, alt: '', loading: 'lazy' }); im.addEventListener('error', () => im.remove()); sl.append(im); }
+    const t = h('div', { class: 'news-text', text: String(it.text || '') }); t.style.color = NEWS_COLOR_OK(it.color) ? it.color : '#f4f1ea';
+    sl.append(t); return sl;
+  }
+  function newsGo(i, smooth) {
+    const tr = $('news-track'), n = newsItems.length; if (!n) return;
+    newsIdx = (i + n) % n;
+    tr.scrollTo({ left: newsIdx * tr.clientWidth, behavior: smooth === false ? 'auto' : 'smooth' });
+    newsDots();
+  }
+  function newsDots() { [...$('news-dots').children].forEach((b, k) => b.classList.toggle('on', k === newsIdx)); }
+  function newsTick() {
+    clearInterval(newsTimer); newsTimer = null;
+    if (newsItems.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    newsTimer = setInterval(() => { if (!newsHold && !document.hidden && !document.querySelector('.lp-modal')) newsGo(newsIdx + 1); }, 6500);
+  }
+  function renderNews() {
+    const box = $('news'), tr = $('news-track'), dots = $('news-dots');
+    box.hidden = !newsItems.length && !isEditor;
+    $('news-edit').hidden = !isEditor;
+    tr.replaceChildren(); dots.replaceChildren();
+    if (!newsItems.length) { tr.append(h('div', { class: 'news-empty', text: 'No news yet. Tap “Edit news” to post the first one.' })); newsTick(); return; }
+    newsItems.forEach((it, k) => {
+      tr.append(newsSlide(it));
+      if (newsItems.length > 1) { const b = h('button', { type: 'button', 'aria-label': 'News ' + (k + 1) }); b.addEventListener('click', () => { newsGo(k); newsTick(); }); dots.append(b); }
+    });
+    if (newsIdx >= newsItems.length) newsIdx = 0;
+    requestAnimationFrame(() => { newsGo(newsIdx, false); });
+    newsTick();
+  }
+  (function newsInit() {
+    const tr = $('news-track'); let raf = 0;
+    tr.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const w = tr.clientWidth || 1, i = Math.round(tr.scrollLeft / w); if (i !== newsIdx && i >= 0 && i < newsItems.length) { newsIdx = i; newsDots(); const sl = tr.children[i]; if (sl && sl.classList) { sl.classList.remove('pop'); void sl.offsetWidth; sl.classList.add('pop'); } } }); }, { passive: true });
+    const hold = (v) => () => { newsHold = v; };
+    ['pointerenter', 'touchstart', 'focusin'].forEach((e) => $('news').addEventListener(e, hold(true), { passive: true }));
+    ['pointerleave', 'touchend', 'focusout'].forEach((e) => $('news').addEventListener(e, () => { setTimeout(() => { newsHold = false; }, 2500); }, { passive: true }));
+    tr.addEventListener('keydown', (ev) => { if (ev.key === 'ArrowRight') { newsGo(newsIdx + 1); newsTick(); } if (ev.key === 'ArrowLeft') { newsGo(newsIdx - 1); newsTick(); } });
+    window.addEventListener('resize', () => newsGo(newsIdx, false));
+  })();
+  let newsModal = null;
+  function closeNewsEditor() { if (newsModal) { newsModal.remove(); newsModal = null; } }
+  function openNewsEditor() {
+    closeNewsEditor();
+    let editId = null, color = NEWS_COLORS[0], img = '';
+    const ta = h('textarea', { maxlength: '400', placeholder: 'Write your news here…', 'aria-label': 'News text' });
+    const list = h('div', { class: 'nw-list' }), prev = h('div', { class: 'nw-prev' }), sw = h('div', { class: 'nw-sw' });
+    const link = h('input', { type: 'url', placeholder: 'Paste a picture link (optional)', 'aria-label': 'Picture link' });
+    const colorIn = h('input', { type: 'color', value: color, 'aria-label': 'Custom text color' });
+    const post = h('button', { type: 'button', class: 'primary', text: 'Post news' });
+    const cancel = h('button', { type: 'button', text: 'Cancel editing', hidden: true });
+    const drawPrev = () => { prev.replaceChildren(newsSlide({ text: ta.value || 'Your news will look like this', color, img })); };
+    const drawSw = () => {
+      sw.replaceChildren();
+      NEWS_COLORS.forEach((c) => { const b = h('button', { type: 'button', 'aria-label': 'Color ' + c }); b.style.background = c; if (c.toLowerCase() === color.toLowerCase()) b.classList.add('on'); b.addEventListener('click', () => { color = c; colorIn.value = c; drawSw(); drawPrev(); }); sw.append(b); });
+      sw.append(colorIn);
+    };
+    colorIn.addEventListener('input', () => { color = colorIn.value; drawSw(); drawPrev(); });
+    ta.addEventListener('input', drawPrev);
+    const reset = () => { editId = null; ta.value = ''; color = NEWS_COLORS[0]; colorIn.value = color; img = ''; link.value = ''; post.textContent = 'Post news'; cancel.hidden = true; drawSw(); drawPrev(); };
+    cancel.addEventListener('click', reset);
+    const drawList = () => {
+      list.replaceChildren();
+      if (!newsItems.length) { list.append(h('span', { class: 'lp-note', text: 'No news posted yet.' })); return; }
+      newsItems.forEach((it) => {
+        const t = h('span', { text: (it.img ? '🖼 ' : '') + (it.text || '(photo only)') }); t.style.color = NEWS_COLOR_OK(it.color) ? it.color : '';
+        const ed = h('button', { type: 'button', text: 'Edit' }), del = h('button', { type: 'button', class: 'danger', text: 'Delete' });
+        ed.addEventListener('click', () => { editId = it.id; ta.value = it.text || ''; color = NEWS_COLOR_OK(it.color) ? it.color : NEWS_COLORS[0]; colorIn.value = color; img = it.img || ''; link.value = /^https:/.test(img) ? img : ''; post.textContent = 'Save changes'; cancel.hidden = false; drawSw(); drawPrev(); ta.focus(); });
+        del.addEventListener('click', () => { if (!confirm('Delete this news?')) return; db.doc('news/' + it.id).delete().then(() => { toast('News deleted'); if (editId === it.id) reset(); }).catch(() => toast('Could not delete. Are you signed in as owner?')); });
+        list.append(h('div', { class: 'nw-item' }, t, ed, del));
+      });
+    };
+    newsModal = h('div', { class: 'lp-modal', role: 'dialog', 'aria-label': 'Edit news' });
+    const useLink = () => { const u = link.value.trim(); if (!u) { img = ''; drawPrev(); return; } if (!MEDIA_OK(u) || !/^https:/.test(u)) { toast('The link must start with https://'); return; } img = u; drawPrev(); };
+    const upPhoto = () => pickFile((file) => { toast('Preparing your photo…'); fileToNews(file).then((d) => { img = d; link.value = ''; drawPrev(); }).catch(() => toast('That image could not be used. Try a JPG or PNG photo.')); });
+    post.addEventListener('click', async () => {
+      const text = ta.value.trim(); if (!text && !img) { toast('Write something or add a photo first.'); return; }
+      const data = { text, color: NEWS_COLOR_OK(color) ? color : NEWS_COLORS[0], img: img || '', updatedAt: Date.now() };
+      post.disabled = true;
+      try {
+        if (editId) await db.doc('news/' + editId).update(data); else await db.collection('news').add(Object.assign({ order: Date.now() }, data));
+        toast(editId ? 'News updated' : 'News posted'); reset();
+      } catch (e) { toast('Could not save. Are you signed in as owner?'); }
+      post.disabled = false;
+    });
+    newsModal.append(h('div', { class: 'lp-mcard' },
+      h('h3', { text: 'News' }),
+      h('p', { class: 'lp-mh', text: 'Posted news (newest first)' }), list,
+      h('p', { class: 'lp-mh', text: 'Write or edit' }), ta,
+      h('p', { class: 'lp-note', text: 'Text color' }), sw,
+      h('p', { class: 'lp-note', text: 'Photo (optional)' }),
+      h('div', { class: 'lp-mrow' }, link, h('button', { type: 'button', text: 'Use link', onclick: useLink }), h('button', { type: 'button', text: 'Upload photo', onclick: upPhoto }),
+        h('button', { type: 'button', class: 'danger', text: 'No photo', onclick: () => { img = ''; link.value = ''; drawPrev(); } })),
+      prev,
+      h('div', { class: 'lp-mrow' }, post, cancel, h('button', { type: 'button', text: 'Close', onclick: closeNewsEditor }))));
+    newsModal.addEventListener('click', (ev) => { if (ev.target === newsModal) closeNewsEditor(); });
+    document.body.append(newsModal);
+    newsModal._redraw = drawList; reset(); drawList();
+  }
+  $('news-edit').addEventListener('click', openNewsEditor);
+  db.collection('news').onSnapshot((snap) => {
+    newsItems = snap.docs.map((d) => { const x = d.data() || {}; return { id: d.id, text: String(x.text || '').slice(0, 400), color: x.color, img: typeof x.img === 'string' ? x.img : '', order: +x.order || 0 }; })
+      .filter((x) => x.text || x.img).sort((a, b) => b.order - a.order);
+    renderNews(); if (newsModal && newsModal._redraw) newsModal._redraw();
+  }, () => {});
+
+  /* ===== Show / hide the A.G.O.T.Y LIVE button (owner choice) ===== */
+  let liveBtnOn = true;
+  function renderLiveBtn() {
+    const b = $('jump-live'), t = $('live-toggle');
+    b.hidden = !liveBtnOn && !isEditor; b.classList.toggle('is-off', !liveBtnOn && isEditor);
+    t.hidden = !isEditor; t.classList.toggle('on', liveBtnOn);
+    t.textContent = liveBtnOn ? '● LIVE button: shown to viewers' : '○ LIVE button: hidden from viewers';
+  }
+  $('live-toggle').addEventListener('click', () => {
+    db.doc('settings/ui').set({ liveBtn: !liveBtnOn, updatedAt: Date.now() }).catch(() => toast('Could not change it. Are you signed in as owner?'));
+  });
 
   let firstRounds = true;
   db.collection('rounds').onSnapshot((snap) => {
@@ -2300,7 +2466,7 @@ window.GAMELOG_CONFIG = {
     roundsChanged(next, first);
   }, () => {});
 
-  renderStats(); renderGames(false); renderAgoty(false); renderLive(); renderLast(false); renderListen();
+  renderStats(); renderGames(false); renderAgoty(false); renderLive(); renderLast(false); renderListen(); renderNews(); renderLiveBtn();
 })();
 </script>
 
