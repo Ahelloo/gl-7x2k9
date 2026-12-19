@@ -61,6 +61,19 @@ h1{font-size:clamp(2.8rem,9.5vw,6.6rem);line-height:.95;letter-spacing:-.045em;f
 .w{display:inline-block}
 .accent .w{background:linear-gradient(100deg,var(--fg) 0%,var(--accent) 35%,var(--accent-2) 60%,var(--fg) 100%);background-size:220% 100%;
   -webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.06em}
+.eyebrow-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hero-edit{padding:4px 12px;border-radius:999px;font-size:.72rem}
+.w .hero-img{display:inline-block;vertical-align:-.08em;object-fit:contain;object-position:left center;max-width:100%;margin:0 .08em;-webkit-user-drag:none;user-select:none}
+.hr-line{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px}
+.hr-line .lp-mrow{align-items:center}
+.hr-line .lp-mrow label{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);margin:0}
+.hr-line .lp-mrow select{height:auto}
+.hr-line .lp-mrow input[type=checkbox]{flex:none;width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--accent)}
+.hr-line .lp-mrow input[type=range]{flex:1 1 8rem;min-height:0;height:auto;padding:0;border:0;background:none;box-shadow:none;accent-color:var(--accent)}
+.hr-line .lp-mrow label:has(input[type=range]){flex:1 1 12rem}
+.hr-line .lp-mrow select{flex:1 1 12rem}
+.hr-prev{border:1px dashed var(--line);border-radius:14px;padding:14px 16px;overflow:hidden}
+.hr-prev h1{font-size:clamp(1.8rem,6vw,3.2rem)}
 .lede{margin:0;max-width:34rem;color:var(--muted);font-size:1.05rem}
 .ticker{overflow:hidden;border-radius:999px;padding:13px 0}
 .ticker ul{display:flex;gap:34px;width:max-content;padding-left:34px}
@@ -556,8 +569,8 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
   </div>
 
   <section class="hero">
-    <p class="eyebrow">Everything I've played</p>
-    <h1><span class="ln"><span class="w">Every game,</span></span><span class="ln accent"><span class="w">rated.</span></span></h1>
+    <div class="eyebrow-row"><p class="eyebrow" id="hero-eyebrow">Everything I've played</p><button type="button" class="hero-edit" id="hero-edit" hidden>✎ Edit headline</button></div>
+    <h1 id="hero-h1"><span class="ln"><span class="w">Every game,</span></span><span class="ln accent"><span class="w">rated.</span></span></h1>
     <p class="lede" id="lede">Watch this page. When I add, remove or rerate a game, it shows up here as it happens.</p>
     <div class="jumps"><a class="jump" id="jump" href="#agoty">See the A.G.O.T.Y list ↓</a><a class="jump jump-live" id="jump-live" href="#agoty-live">A.G.O.T.Y LIVE →</a><button type="button" class="jump live-toggle" id="live-toggle" hidden></button></div>
   </section>
@@ -2416,8 +2429,8 @@ window.GAMELOG_CONFIG = {
       .then(() => toast(t ? 'Music link saved' : 'Music link removed')).catch(() => toast('Could not save. Are you signed in as owner?'));
   });
   db.collection('settings').onSnapshot((snap) => {
-    let d0 = null, ui0 = null; snap.docs.forEach((d) => { if (d.id === 'music') d0 = d.data() || {}; if (d.id === 'ui') ui0 = d.data() || {}; if (d.id === 'theme') { const x = d.data() || {}; siteTheme = { theme: THEMES[x.theme] ? x.theme : 'emerald', bg: BG_OK.includes(x.bg) ? x.bg : 'dots' }; } });
-    liveBtnOn = !(ui0 && ui0.liveBtn === false); renderLiveBtn(); applyTheme();
+    let d0 = null, ui0 = null, hero0 = null; snap.docs.forEach((d) => { if (d.id === 'hero') hero0 = d.data() || null; if (d.id === 'music') d0 = d.data() || {}; if (d.id === 'ui') ui0 = d.data() || {}; if (d.id === 'theme') { const x = d.data() || {}; siteTheme = { theme: THEMES[x.theme] ? x.theme : 'emerald', bg: BG_OK.includes(x.bg) ? x.bg : 'dots' }; } });
+    liveBtnOn = !(ui0 && ui0.liveBtn === false); renderLiveBtn(); applyTheme(); applyHeroDoc(hero0);
     const u = d0 ? String(d0.url || '') : '';
     if (u !== musicUrl && $('ls-card').classList.contains('open')) stopMusic();
     musicUrl = u; musicMeta = { title: d0 ? String(d0.title || '').slice(0, 140) : '', thumb: d0 ? String(d0.thumb || '') : '' };
@@ -2582,6 +2595,123 @@ window.GAMELOG_CONFIG = {
     renderNews(); if (newsModal && newsModal._redraw) newsModal._redraw();
   }, () => {});
 
+
+  /* ===== Editable headline (words + transparent pictures, like the LIVE name art) ===== */
+  const HERO_DEF = { eyebrow: "Everything I've played", lede: 'Watch this page. When I add, remove or rerate a game, it shows up here as it happens.', lines: [{ t: 'Every game,', img: '', p: 'replace', s: 100, a: false }, { t: 'rated.', img: '', p: 'replace', s: 100, a: true }] };
+  const HERO_IMG_OK = (u) => MEDIA_OK(u) || (typeof u === 'string' && u.length < 300000 && /^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u));
+  function cleanHero(x) {
+    if (!x || typeof x !== 'object' || !Array.isArray(x.lines)) return null;
+    const lines = x.lines.slice(0, 4).map((l) => (l && typeof l === 'object') ? ({
+      t: String(l.t || '').slice(0, 40), img: HERO_IMG_OK(l.img) ? l.img : '',
+      p: ['replace', 'before', 'after'].includes(l.p) ? l.p : 'replace', s: Math.min(300, Math.max(40, +l.s || 100)), a: !!l.a }) : null)
+      .filter((l) => l && (l.t.trim() || l.img));
+    if (!lines.length) return null;
+    return { eyebrow: String(x.eyebrow == null ? HERO_DEF.eyebrow : x.eyebrow).slice(0, 60), lede: String(x.lede == null ? HERO_DEF.lede : x.lede).slice(0, 240), lines };
+  }
+  function heroLine(l) {
+    const ln = h('span', { class: 'ln' + (l.a ? ' accent' : '') }), w = h('span', { class: 'w' });
+    let im = null;
+    if (l.img && HERO_IMG_OK(l.img)) {
+      im = h('img', { class: 'hero-img', src: l.img, alt: l.t || '', draggable: 'false' }); im.style.height = (0.95 * l.s / 100).toFixed(3) + 'em';
+      im.addEventListener('error', () => im.remove());
+    }
+    if (im && (l.p === 'replace' || !l.t.trim())) w.append(im);
+    else { if (im && l.p === 'before') w.append(im); if (l.t) w.append(document.createTextNode(l.t)); if (im && l.p === 'after') w.append(im); }
+    ln.append(w); return ln;
+  }
+  function fillHeadline(el, m) { el.replaceChildren(...m.lines.map(heroLine)); }
+  let heroShown = '', heroTouched = false;
+  function renderHero(m, animate) {
+    const key = JSON.stringify(m); if (key === heroShown) return; heroShown = key;
+    const first = !heroTouched; heroTouched = true;
+    const h1 = $('hero-h1'); fillHeadline(h1, m); h1.setAttribute('aria-label', m.lines.map((l) => l.t).filter(Boolean).join(' '));
+    $('hero-eyebrow').textContent = m.eyebrow; $('lede').textContent = m.lede;
+    if (animate && fx && !first) gsap.from('#hero-h1 .w', { yPercent: 115, rotate: 3, duration: 1, stagger: .12, ease: 'expo.out', clearProps: 'transform' });
+  }
+  function fileToHero(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type)) { reject(new Error('type')); return; }
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let scale = Math.min(1, 1400 / Math.max(img.width, 1), 700 / Math.max(img.height, 1));
+        for (let tries = 0; tries < 8; tries++) {
+          const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          let d = c.toDataURL('image/webp', .9);
+          if (!/^data:image\/webp/.test(d)) d = c.toDataURL('image/png');
+          if (d.length <= 290000) { resolve(d); return; }
+          scale *= .78;
+        }
+        reject(new Error('size'));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load')); };
+      img.src = url;
+    });
+  }
+  let heroModal = null;
+  function closeHeroEditor() { if (heroModal) { heroModal.remove(); heroModal = null; } }
+  function openHeroEditor() {
+    closeHeroEditor();
+    const cur = cleanHero(JSON.parse(heroShown || 'null')) || HERO_DEF;
+    const m = { eyebrow: cur.eyebrow, lede: cur.lede, lines: cur.lines.map((l) => Object.assign({}, l)) };
+    const eb = h('input', { type: 'text', maxlength: '60', value: m.eyebrow, 'aria-label': 'Small text above the headline' });
+    const ld = h('textarea', { maxlength: '240', 'aria-label': 'Sentence under the headline' }); ld.value = m.lede;
+    const box = h('div', { style: 'display:flex;flex-direction:column;gap:10px' }), prev = h('div', { class: 'hr-prev' });
+    const drawPrev = () => { const hh = h('h1'); fillHeadline(hh, { lines: m.lines.filter((l) => l.t.trim() || l.img).length ? m.lines.filter((l) => l.t.trim() || l.img) : [{ t: '…', img: '', p: 'replace', s: 100, a: false }] }); prev.replaceChildren(hh); };
+    const total = () => m.lines.reduce((n, l) => n + (l.img && /^data:/.test(l.img) ? l.img.length : 0), 0);
+    const drawLines = () => {
+      box.replaceChildren();
+      m.lines.forEach((l, k) => {
+        const t = h('input', { type: 'text', maxlength: '40', value: l.t, placeholder: 'Word or sentence (optional if you add a picture)', 'aria-label': 'Line ' + (k + 1) + ' text' });
+        t.addEventListener('input', () => { l.t = t.value; drawPrev(); });
+        const acc = h('input', { type: 'checkbox' }); acc.checked = !!l.a; acc.addEventListener('change', () => { l.a = acc.checked; drawPrev(); });
+        const pos = h('select', { 'aria-label': 'Picture position' }, ...[['replace', 'Picture replaces text'], ['before', 'Picture before text'], ['after', 'Picture after text']].map(([v, n]) => h('option', { value: v, text: n })));
+        pos.value = l.p; pos.addEventListener('change', () => { l.p = pos.value; drawPrev(); });
+        const sz = h('input', { type: 'range', min: '40', max: '300', step: '5', value: String(l.s), 'aria-label': 'Picture size' }); sz.addEventListener('input', () => { l.s = +sz.value; drawPrev(); });
+        const link = h('input', { type: 'url', placeholder: 'Picture link (PNG with transparent background works best)', value: l.img && !/^data:/.test(l.img) ? l.img : '', 'aria-label': 'Picture link' });
+        const useLink = () => { const u = link.value.trim(); if (!u) { l.img = ''; drawPrev(); return; } if (!MEDIA_OK(u)) { toast('The link must start with https:// or media/'); return; } l.img = u; drawPrev(); };
+        const up = () => pickFile((file) => { toast('Preparing your picture…'); fileToHero(file).then((d) => { l.img = d; link.value = ''; if (total() > 800000) { l.img = ''; toast('Too many big pictures. Use a link or the media folder for this one.'); } drawPrev(); }).catch(() => toast('That image could not be used. Try a PNG or WebP picture.')); });
+        const rm = h('button', { type: 'button', class: 'danger', text: 'Remove line', onclick: () => { m.lines.splice(k, 1); drawLines(); drawPrev(); } });
+        box.append(h('div', { class: 'hr-line' },
+          h('p', { class: 'lp-mh', text: 'Line ' + (k + 1) }), t,
+          h('div', { class: 'lp-mrow' }, h('label', {}, acc, 'Gradient color')),
+          h('div', { class: 'lp-mrow' }, link, h('button', { type: 'button', text: 'Use link', onclick: useLink }), h('button', { type: 'button', text: 'Upload picture', onclick: up }), h('button', { type: 'button', class: 'danger', text: 'No picture', onclick: () => { l.img = ''; link.value = ''; drawPrev(); } })),
+          h('div', { class: 'lp-mrow' }, pos, h('label', {}, 'Size', sz)),
+          m.lines.length > 1 ? h('div', { class: 'lp-mrow' }, rm) : null));
+      });
+      if (m.lines.length < 4) box.append(h('button', { type: 'button', text: '+ Add a line', onclick: () => { m.lines.push({ t: '', img: '', p: 'replace', s: 100, a: false }); drawLines(); drawPrev(); } }));
+    };
+    const save = h('button', { type: 'button', class: 'primary', text: 'Save headline' });
+    save.addEventListener('click', () => {
+      const out = cleanHero({ eyebrow: eb.value.trim(), lede: ld.value.trim(), lines: m.lines });
+      if (!out) { toast('Add some words or a picture first.'); return; }
+      if (total() > 850000) { toast('The pictures are too big together. Use links for some.'); return; }
+      save.disabled = true;
+      db.doc('settings/hero').set(Object.assign({}, out, { updatedAt: Date.now() })).then(() => { toast('Headline saved'); closeHeroEditor(); }).catch(() => { toast('Could not save. Are you signed in as owner?'); save.disabled = false; });
+    });
+    const reset = h('button', { type: 'button', class: 'danger', text: 'Back to the original', onclick: () => { if (!confirm('Go back to the original headline?')) return; db.doc('settings/hero').delete().then(() => { toast('Original headline restored'); closeHeroEditor(); }).catch(() => toast('Could not reset. Are you signed in as owner?')); } });
+    heroModal = h('div', { class: 'lp-modal', role: 'dialog', 'aria-label': 'Edit headline' });
+    heroModal.append(h('div', { class: 'lp-mcard' },
+      h('h3', { text: 'Headline' }),
+      h('p', { class: 'lp-mh', text: 'Small text above' }), eb,
+      h('p', { class: 'lp-mh', text: 'Big words (up to 4 lines)' }), box,
+      h('p', { class: 'lp-mh', text: 'Sentence under it' }), ld,
+      h('p', { class: 'lp-mh', text: 'Preview' }), prev,
+      h('p', { class: 'lp-note', text: 'Tip: a PNG with a transparent background looks best. You can mix words and pictures, e.g. a cover art or icon before a word.' }),
+      h('div', { class: 'lp-mrow' }, save, reset, h('button', { type: 'button', text: 'Close', onclick: closeHeroEditor }))));
+    heroModal.addEventListener('click', (ev) => { if (ev.target === heroModal) closeHeroEditor(); });
+    document.body.append(heroModal); drawLines(); drawPrev();
+  }
+  $('hero-edit').addEventListener('click', openHeroEditor);
+  function applyHeroDoc(d) {
+    const m = d ? cleanHero(d) : null;
+    if (m) { renderHero(m, true); try { localStorage.setItem('gl-hero', JSON.stringify(m)); } catch (e) {} }
+    else if (heroTouched) { renderHero(HERO_DEF, true); try { localStorage.removeItem('gl-hero'); } catch (e) {} }
+    else { try { localStorage.removeItem('gl-hero'); } catch (e) {} }
+  }
+  try { const c = cleanHero(JSON.parse(localStorage.getItem('gl-hero') || 'null')); if (c) renderHero(c, false); } catch (e) {}
+
   /* ===== Settings: themes + background animations (saved on each device; the owner can set the default for everyone) ===== */
   const THEMES = { emerald: ['Emerald', '#7ee0b5', '#d9f27a', '#050b08'], midnight: ['Midnight', '#e6e8ec', '#9aa3b2', '#000000'], crimson: ['Crimson', '#ff6b6b', '#ffb36b', '#0b0405'], ocean: ['Ocean', '#5aa9ff', '#7de3ff', '#040a14'], sky: ['Sky', '#8fdcff', '#d2f4ff', '#06141d'], purple: ['Purple', '#b794ff', '#ff9be0', '#090510'], sunset: ['Sunset', '#ff9a4d', '#ffd36b', '#0e0704'], rose: ['Rose', '#ff7eb6', '#ffc2dc', '#0d0509'] };
   const BG_LABELS = { dots: ['✨', 'Floating dots'], aurora: ['🌌', 'Aurora'], stars: ['⭐', 'Starfield'], rain: ['🌧', 'Rain'], snow: ['❄️', 'Snow'], bubbles: ['🫧', 'Bubbles'], waves: ['🌊', 'Waves'], none: ['⛔', 'Off'] };
@@ -2652,7 +2782,7 @@ window.GAMELOG_CONFIG = {
     roundsChanged(next, first);
   }, () => {});
 
-  renderStats(); renderGames(false); renderAgoty(false); renderLive(); renderLast(false); renderListen(); renderNews(); renderLiveBtn();
+  renderStats(); renderGames(false); renderAgoty(false); renderLive(); renderLast(false); renderListen(); renderNews(); renderLiveBtn(); $('hero-edit').hidden = !isEditor;
 })();
 </script>
 
