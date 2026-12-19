@@ -32,7 +32,7 @@ html[data-theme=rose]{--bg:#0d0509;--bg2:#220b16;--bg3:#471630;--bg-rgb:13,5,9;-
 *{box-sizing:border-box}
 html{background:var(--bg);transition:background .5s}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-b);font-size:15px;line-height:1.55;position:relative;overflow-x:hidden;
-  padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  padding-block:44px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:
     radial-gradient(60rem 30rem at 15% -5%,rgba(var(--acc-rgb),.22),transparent 70%),
@@ -124,7 +124,7 @@ h1{font-size:clamp(2.8rem,9.5vw,6.6rem);line-height:.95;letter-spacing:-.045em;f
 .nw-prev{border:1px dashed var(--line);border-radius:14px;padding:10px;min-height:76px}
 .lp-mcard textarea{width:100%;min-height:84px;resize:vertical;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--fg);box-sizing:border-box}
 /* settings */
-.set-btn{position:absolute;top:3px;left:3px;z-index:40;width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(var(--bg-rgb),.5);border:1px solid var(--line);color:var(--muted);cursor:pointer;transition:color .3s,border-color .3s,background .3s}
+.set-btn{position:absolute;top:7px;left:7px;z-index:40;width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(var(--bg-rgb),.5);border:1px solid var(--line);color:var(--muted);cursor:pointer;transition:color .3s,border-color .3s,background .3s}
 .set-btn:hover,.set-btn[aria-expanded=true]{color:var(--accent);border-color:var(--accent)}
 .set-btn svg{width:16px;height:16px;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
 .set-btn[aria-expanded=true] svg{transform:rotate(150deg)}
@@ -531,8 +531,8 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="progress" id="progress" aria-hidden="true"></div>
+<button type="button" class="set-btn" id="set-btn" aria-label="Settings" aria-expanded="false" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <div class="wrap">
-  <button type="button" class="set-btn" id="set-btn" aria-label="Settings" aria-expanded="false" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <div class="top">
     <div class="brand"><i></i>Game Log</div>
     <div class="alolo glass" id="alolo" hidden>
