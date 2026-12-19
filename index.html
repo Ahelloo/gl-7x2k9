@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#050b08" id="meta-theme">
-<script>try{var __t=localStorage.getItem("gl-theme");if(__t&&/^[a-z]{3,12}$/.test(__t))document.documentElement.setAttribute("data-theme",__t)}catch(e){}</script>
+<script>try{var __t=localStorage.getItem("gl-eff")||localStorage.getItem("gl-theme");if(__t&&/^[a-z]{3,12}$/.test(__t))document.documentElement.setAttribute("data-theme",__t);else if(__t&&__t.slice(0,2)==="c:"){var __v=JSON.parse(localStorage.getItem("gl-cvars")||"{}");document.documentElement.setAttribute("data-theme","custom");for(var __k in __v){if(/^--[a-z0-9-]+$/.test(__k)&&typeof __v[__k]==="string")document.documentElement.style.setProperty(__k,__v[__k])}}}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="A.G.O.T.Y">
@@ -137,6 +137,37 @@ h1{font-size:clamp(2.8rem,9.5vw,6.6rem);line-height:.95;letter-spacing:-.045em;f
 .nw-prev{border:1px dashed var(--line);border-radius:14px;padding:10px;min-height:76px}
 .lp-mcard textarea{width:100%;min-height:84px;resize:vertical;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--fg);box-sizing:border-box}
 /* settings */
+.theme-pfp{position:absolute;top:7px;left:44px;z-index:40;width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid var(--accent);box-shadow:0 0 14px rgba(var(--acc-rgb),.45);animation:setIn .5s cubic-bezier(.2,1.2,.3,1) both}
+#bgpic,#bgflow{position:fixed;z-index:0;pointer-events:none;opacity:0;transition:opacity .9s}
+#bgpic{inset:-4%;background:center/cover no-repeat}
+#bgpic.zoom{animation:bgZoom 30s ease-in-out infinite alternate}
+@keyframes bgZoom{to{transform:scale(1.12) translate(-1.5%,-1%)}}
+#bgflow{inset:0;background:linear-gradient(125deg,var(--f1,#1a0a2e),var(--f2,#0a2e3a),var(--f3,#2e0a1f),var(--f1,#1a0a2e));background-size:300% 300%}
+#bgflow.on{opacity:.6;animation:bgFlow var(--fs,20s) ease-in-out infinite}
+@keyframes bgFlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@media (prefers-reduced-motion:reduce){#bgpic.zoom,#bgflow.on{animation:none}}
+.lp-modal.tb{background:rgba(0,0,0,.2);place-items:center end}
+.lp-modal.tb .lp-mcard{width:min(100%,470px);box-shadow:0 20px 70px rgba(0,0,0,.6)}
+.tb-colors{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tb-colors label,.tb-sl label{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;font-size:.8rem;color:var(--muted);margin:0}
+.tb-colors input[type=color]{flex:none;width:42px;height:30px;padding:0;border:0;background:none;cursor:pointer;min-height:0}
+.tb-sl{display:flex;flex-direction:column;gap:6px}
+.tb-sl input[type=range],.tb-sub input[type=range]{flex:1 1 8rem;min-height:0;height:auto;padding:0;border:0;background:none;box-shadow:none;accent-color:var(--accent)}
+.tb-sub input[type=checkbox]{flex:none;width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--accent)}
+.tb-sub{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:14px}
+.tb-sub label{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);margin:0}
+.tb-chips{display:flex;gap:6px;flex-wrap:wrap}
+.tb-chips button{padding:6px 12px;border-radius:999px;font-size:.85rem;line-height:1.1}
+.tb-chips button.on{border-color:var(--gold);color:var(--gold)}
+.tb-pfp{width:54px;height:54px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--field);flex:none}
+.set-custom{display:flex;flex-wrap:wrap;gap:8px}
+.set-custom .cb{position:relative;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;font-size:.78rem;cursor:pointer;color:var(--muted);border:1px solid var(--line);background:transparent}
+.set-custom .cb.on{border-color:var(--accent);color:var(--fg)}
+.set-custom .cb img,.set-custom .cb i{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+.set-custom .cb small{display:block;font-size:.64rem;color:var(--dim);line-height:1.1}
+.set-custom .ced{padding:3px 8px;border-radius:999px;font-size:.68rem}
+.set-bgs.off{opacity:.4;pointer-events:none}
+.set-pop.glass{max-height:calc(100vh - 70px);overflow-y:auto}
 .set-btn{position:absolute;top:7px;left:7px;z-index:40;width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(var(--bg-rgb),.5);border:1px solid var(--line);color:var(--muted);cursor:pointer;transition:color .3s,border-color .3s,background .3s}
 .set-btn:hover,.set-btn[aria-expanded=true]{color:var(--accent);border-color:var(--accent)}
 .set-btn svg{width:16px;height:16px;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
@@ -409,7 +440,7 @@ ul{list-style:none;margin:0;padding:0}
 /* ---------- loading screen ---------- */
 #loader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;color:var(--fg);animation:ldFail .01s linear 9s forwards}
 @keyframes ldFail{to{visibility:hidden;pointer-events:none}}
-.ld-half{position:absolute;left:0;right:0;height:50.5%;background:radial-gradient(60rem 30rem at 50% 50%,#0f2218,var(--bg) 70%);transition:transform .85s cubic-bezier(.76,0,.24,1)}
+.ld-half{position:absolute;left:0;right:0;height:50.5%;background:radial-gradient(60rem 30rem at 50% 50%,var(--bg2),var(--bg) 70%);transition:transform .85s cubic-bezier(.76,0,.24,1)}
 .ld-half.up{top:0}.ld-half.down{bottom:0}
 .ld-glow{position:absolute;width:min(70vw,34rem);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(232,196,106,.22),rgba(var(--acc-rgb),.08) 45%,transparent 70%);filter:blur(10px);animation:ldBreath 3.6s ease-in-out infinite;transition:opacity .5s}
 @keyframes ldBreath{50%{transform:scale(1.18);opacity:.75}}
@@ -430,7 +461,7 @@ ul{list-style:none;margin:0;padding:0}
 @keyframes ldShine{to{background-position:-300% 0}}
 .ld-tag{margin:0;font-size:.82rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);opacity:0;animation:ldFade .6s ease .85s forwards}
 @keyframes ldFade{to{opacity:1}}
-.ld-bar{width:min(60vw,15rem);height:3px;border-radius:99px;background:rgba(238,245,239,.12);overflow:hidden;opacity:0;animation:ldFade .4s ease .45s forwards}
+.ld-bar{width:min(60vw,15rem);height:3px;border-radius:99px;background:var(--line);overflow:hidden;opacity:0;animation:ldFade .4s ease .45s forwards}
 .ld-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--gold),#fff6c2);transform-origin:left;transform:scaleX(0);animation:ldFill 1.25s cubic-bezier(.25,.8,.25,1) .5s forwards}
 @keyframes ldFill{to{transform:scaleX(1)}}
 #loader.done .ld-inner{opacity:0;transform:scale(1.1) translateY(-14px)}
@@ -542,9 +573,11 @@ footer{color:var(--dim);font-size:.8rem;display:flex;justify-content:space-betwe
     <div class="ld-bar"><i></i></div>
   </div>
 </div>
+<div id="bgpic" aria-hidden="true"></div><div id="bgflow" aria-hidden="true"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="progress" id="progress" aria-hidden="true"></div>
 <button type="button" class="set-btn" id="set-btn" aria-label="Settings" aria-expanded="false" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+<img class="theme-pfp" id="theme-pfp" alt="" hidden>
 <div class="wrap">
   <div class="top">
     <div class="brand"><i></i>Game Log</div>
@@ -954,13 +987,15 @@ window.GAMELOG_CONFIG = {
   };
 
   let bgMode = 'dots', accRGB = '126,224,181', acc2RGB = '217,242,122', bgInit = () => {};
-  const BG_OK = ['dots', 'aurora', 'stars', 'rain', 'snow', 'bubbles', 'waves', 'none'];
+  const BG_OK = ['dots', 'aurora', 'stars', 'rain', 'snow', 'bubbles', 'waves', 'none', 'custom'];
+  let bgCustom = null, bgSprite = null;
   try { const m = localStorage.getItem('gl-bg'); if (BG_OK.includes(m)) bgMode = m; } catch (e) {}
   function readAcc() {
     const cs = getComputedStyle(document.documentElement);
     accRGB = cs.getPropertyValue('--acc-rgb').trim() || accRGB; acc2RGB = cs.getPropertyValue('--acc2-rgb').trim() || acc2RGB;
   }
-  function setBgMode(m) { if (!BG_OK.includes(m)) m = 'dots'; bgMode = m; bgInit(); }
+  let bgRun = 0;
+  function setBgMode(m, cp) { if (!BG_OK.includes(m)) m = 'dots'; bgMode = m; bgCustom = cp || null; bgRun++; bgInit(); }
   function startFireflies() {
     const c = $('fx'); if (!c || reduce) return;
     const ctx = c.getContext('2d'); if (!ctx) return;
@@ -979,6 +1014,12 @@ window.GAMELOG_CONFIG = {
       else if (m === 'stars') for (let i = 0, n = Math.round(Math.min(170, A / 8000)); i < n; i++) P.push({ x: R() * w, y: R() * hgt, r: .3 + R() * 1.3, ph: R() * 6.28, sp: .5 + R() * 2, v: .02 + R() * .08 });
       else if (m === 'rain') for (let i = 0, n = Math.round(Math.min(110, A / 14000)); i < n; i++) P.push({ x: R() * w, y: R() * hgt, l: 12 + R() * 22, v: 7 + R() * 8, a: .12 + R() * .25 });
       else if (m === 'snow') for (let i = 0, n = Math.round(Math.min(100, A / 13000)); i < n; i++) P.push({ x: R() * w, y: R() * hgt, r: 1 + R() * 2.6, v: .3 + R() * .9, ph: R() * 6.28, sw: .3 + R() * .8 });
+      else if (m === 'custom' && bgCustom) {
+        const cp = bgCustom, dpr = 2, sz = Math.round(cp.size * dpr), sc = document.createElement('canvas'); sc.width = sc.height = sz; bgSprite = null;
+        if (cp.kind === 'emoji') { const x = sc.getContext('2d'); x.font = Math.round(sz * .8) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(cp.glyph || '✨', sz / 2, sz / 2 + sz * .04); bgSprite = sc; }
+        else if (cp.img) { const im = new Image(); const run = bgRun; im.onload = () => { if (run !== bgRun) return; const x = sc.getContext('2d'), k = Math.min(sz / im.width, sz / im.height); x.drawImage(im, (sz - im.width * k) / 2, (sz - im.height * k) / 2, im.width * k, im.height * k); bgSprite = sc; }; im.src = cp.img; }
+        for (let i = 0; i < cp.count; i++) P.push({ x: R() * w, y: R() * hgt, k: .6 + R() * .8, v: (.3 + R() * .8) * cp.speed, ph: R() * 6.28, rot: R() * 6.28, vr: (R() - .5) * .03 * (cp.spin ? 1 : 0), a: .5 + R() * .45, dx: (R() - .5) * cp.speed * .6 });
+      }
       else if (m === 'bubbles') for (let i = 0, n = Math.round(Math.min(26, A / 45000)); i < n; i++) P.push({ x: R() * w, y: R() * hgt, r: 6 + R() * 24, v: .25 + R() * .6, ph: R() * 6.28 });
     };
     resize(); bgInit(); window.addEventListener('resize', () => { resize(); bgInit(); });
@@ -1036,6 +1077,16 @@ window.GAMELOG_CONFIG = {
             p.y -= p.v; p.x += Math.sin(t * .8 + p.ph) * .4; if (p.y < -p.r * 2) { p.y = hgt + p.r * 2; p.x = R() * w; }
             ctx.beginPath(); ctx.strokeStyle = 'rgba(' + accRGB + ',.38)'; ctx.fillStyle = 'rgba(' + accRGB + ',.05)'; ctx.lineWidth = 1.2; ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); ctx.stroke();
             ctx.beginPath(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.arc(p.x, p.y, p.r * .7, 3.7, 4.5); ctx.stroke();
+          }
+        } else if (m === 'custom' && bgCustom && bgSprite) {
+          const cp = bgCustom;
+          for (const p of P) {
+            if (cp.dir === 'up') p.y -= p.v; else if (cp.dir === 'down') p.y += p.v; else { p.y += Math.sin(t * .5 + p.ph) * .4 * cp.speed; p.x += p.dx * .3; }
+            p.x += Math.sin(t * .7 + p.ph) * .3; p.rot += p.vr;
+            const s = cp.size * p.k, pad = s;
+            if (p.y < -pad) { p.y = hgt + pad; p.x = R() * w; } else if (p.y > hgt + pad) { p.y = -pad; p.x = R() * w; }
+            if (p.x < -pad) p.x = w + pad; else if (p.x > w + pad) p.x = -pad;
+            ctx.save(); ctx.globalAlpha = p.a; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.drawImage(bgSprite, -s / 2, -s / 2, s, s); ctx.restore();
           }
         } else if (m === 'waves') {
           for (let k = 0; k < 4; k++) {
@@ -2429,7 +2480,8 @@ window.GAMELOG_CONFIG = {
       .then(() => toast(t ? 'Music link saved' : 'Music link removed')).catch(() => toast('Could not save. Are you signed in as owner?'));
   });
   db.collection('settings').onSnapshot((snap) => {
-    let d0 = null, ui0 = null, hero0 = null; snap.docs.forEach((d) => { if (d.id === 'hero') hero0 = d.data() || null; if (d.id === 'music') d0 = d.data() || {}; if (d.id === 'ui') ui0 = d.data() || {}; if (d.id === 'theme') { const x = d.data() || {}; siteTheme = { theme: THEMES[x.theme] ? x.theme : 'emerald', bg: BG_OK.includes(x.bg) ? x.bg : 'dots' }; } });
+    let d0 = null, ui0 = null, hero0 = null, themeSeen = false; snap.docs.forEach((d) => { if (d.id === 'hero') hero0 = d.data() || null; if (d.id === 'music') d0 = d.data() || {}; if (d.id === 'ui') ui0 = d.data() || {}; if (d.id === 'theme') { const x = d.data() || {}; siteTheme = { theme: (THEMES[x.theme] || /^c:[\w-]{1,40}$/.test(String(x.theme))) ? x.theme : 'emerald', bg: BG_LABELS[x.bg] ? x.bg : 'dots' }; themeSeen = true; try { localStorage.setItem('gl-site', JSON.stringify(siteTheme)); } catch (e) {} } });
+    if (!themeSeen) { siteTheme = { theme: 'emerald', bg: 'dots' }; try { localStorage.removeItem('gl-site'); } catch (e) {} }
     liveBtnOn = !(ui0 && ui0.liveBtn === false); renderLiveBtn(); applyTheme(); applyHeroDoc(hero0);
     const u = d0 ? String(d0.url || '') : '';
     if (u !== musicUrl && $('ls-card').classList.contains('open')) stopMusic();
@@ -2715,14 +2767,73 @@ window.GAMELOG_CONFIG = {
   /* ===== Settings: themes + background animations (saved on each device; the owner can set the default for everyone) ===== */
   const THEMES = { emerald: ['Emerald', '#7ee0b5', '#d9f27a', '#050b08'], midnight: ['Midnight', '#e6e8ec', '#9aa3b2', '#000000'], crimson: ['Crimson', '#ff6b6b', '#ffb36b', '#0b0405'], ocean: ['Ocean', '#5aa9ff', '#7de3ff', '#040a14'], sky: ['Sky', '#8fdcff', '#d2f4ff', '#06141d'], purple: ['Purple', '#b794ff', '#ff9be0', '#090510'], sunset: ['Sunset', '#ff9a4d', '#ffd36b', '#0e0704'], rose: ['Rose', '#ff7eb6', '#ffc2dc', '#0d0509'] };
   const BG_LABELS = { dots: ['✨', 'Floating dots'], aurora: ['🌌', 'Aurora'], stars: ['⭐', 'Starfield'], rain: ['🌧', 'Rain'], snow: ['❄️', 'Snow'], bubbles: ['🫧', 'Bubbles'], waves: ['🌊', 'Waves'], none: ['⛔', 'Off'] };
-  let siteTheme = { theme: 'emerald', bg: 'dots' };
+  const BODY_FONTS = { inter: ['Inter', "'Inter',system-ui,sans-serif"], grotesk: ['Space Grotesk', "'Space Grotesk',system-ui,sans-serif"], playfair: ['Playfair', "'Playfair Display',serif"], caveat: ['Caveat', "'Caveat',cursive"], orbitron: ['Orbitron', "'Orbitron',sans-serif"] };
+  let siteTheme = (() => { try { const x = JSON.parse(localStorage.getItem('gl-site') || 'null'); if (x && (THEMES[x.theme] || /^c:[\w-]{1,40}$/.test(String(x.theme))) && BG_LABELS[x.bg]) return { theme: x.theme, bg: x.bg }; } catch (e) {} return { theme: 'emerald', bg: 'dots' }; })(), customThemes = [], customLoaded = false, appliedKeys = [];
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
-  const curTheme = () => { const t = lsGet('gl-theme'); return THEMES[t] ? t : siteTheme.theme; };
-  const curBg = () => { const b = lsGet('gl-bg'); return BG_OK.includes(b) ? b : siteTheme.bg; };
+  const HEX = (c) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
+  const TH_IMG_OK = (u, lim) => MEDIA_OK(u) || (typeof u === 'string' && u.length < lim && /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(u));
+  const clampN = (v, a, b, d) => { v = +v; return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
+  function cleanTheme(x, loose) {
+    if (!x || typeof x !== 'object') return null;
+    const name = String(x.name || '').trim().slice(0, 30); if (!name && !loose) return null;
+    const c = x.c || {}, cp = x.cp || {}, fl = x.flow || {}, pc = x.pic || {};
+    return {
+      name, game: String(x.game || '').slice(0, 60), pfp: TH_IMG_OK(x.pfp, 60000) ? x.pfp : '',
+      c: { bg: HEX(c.bg) ? c.bg : '#0a0a12', acc: HEX(c.acc) ? c.acc : '#ff6b6b', acc2: HEX(c.acc2) ? c.acc2 : '#ffd36b', fg: HEX(c.fg) ? c.fg : '#f3eefb' },
+      fd: NEWS_FONTS[x.fd] ? x.fd : 'grotesk', fb: BODY_FONTS[x.fb] ? x.fb : 'inter',
+      bg: BG_OK.includes(x.bg) ? x.bg : 'dots',
+      cp: { kind: cp.kind === 'image' ? 'image' : 'emoji', glyph: String(cp.glyph || '✨').slice(0, 8), img: TH_IMG_OK(cp.img, 90000) ? cp.img : '', dir: ['up', 'down', 'drift'].includes(cp.dir) ? cp.dir : 'up', size: clampN(cp.size, 14, 90, 34), count: Math.round(clampN(cp.count, 4, 60, 22)), speed: clampN(cp.speed, .3, 3, 1), spin: !!cp.spin },
+      flow: { on: !!fl.on, c1: HEX(fl.c1) ? fl.c1 : '#1a0a2e', c2: HEX(fl.c2) ? fl.c2 : '#0a2e3a', c3: HEX(fl.c3) ? fl.c3 : '#2e0a1f', speed: clampN(fl.speed, 6, 60, 20) },
+      pic: { url: TH_IMG_OK(pc.url, 330000) ? pc.url : '', dim: clampN(pc.dim, .1, 1, .35), zoom: pc.zoom !== false }
+    };
+  }
+  const rgbOf = (hx) => [1, 3, 5].map((i) => parseInt(hx.slice(i, i + 2), 16));
+  const mixC = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const hexOf = (a) => '#' + a.map((v) => v.toString(16).padStart(2, '0')).join('');
+  function themeVars(t) {
+    const bg = rgbOf(t.c.bg), ac = rgbOf(t.c.acc), a2 = rgbOf(t.c.acc2), fg = rgbOf(t.c.fg);
+    return {
+      '--bg': t.c.bg, '--bg-rgb': bg.join(','), '--bg2': hexOf(mixC(bg, ac, .09)), '--bg3': hexOf(mixC(bg, ac, .28)), '--glass-rgb': mixC(mixC(bg, ac, .06), fg, .03).join(','),
+      '--accent': t.c.acc, '--accent-2': t.c.acc2, '--acc-rgb': ac.join(','), '--acc2-rgb': a2.join(','),
+      '--fg': t.c.fg, '--muted': hexOf(mixC(fg, bg, .4)), '--dim': hexOf(mixC(fg, bg, .62)),
+      '--line': 'rgba(' + fg.join(',') + ',.14)', '--field': 'rgba(' + fg.join(',') + ',.06)', '--star-off': 'rgba(' + fg.join(',') + ',.3)',
+      '--font-d': NEWS_FONTS[t.fd][1], '--font-b': BODY_FONTS[t.fb][1]
+    };
+  }
+  function clearCustomLook() {
+    const r = document.documentElement; appliedKeys.forEach((k) => r.style.removeProperty(k)); appliedKeys = [];
+    ['bgflow', 'bgpic'].forEach((id) => { $(id).classList.remove('on', 'zoom'); $(id).style.opacity = ''; });
+    $('theme-pfp').hidden = true;
+  }
+  function applyCustomLook(t, preview) {
+    const r = document.documentElement, v = themeVars(t); clearCustomLook();
+    Object.keys(v).forEach((k) => { r.style.setProperty(k, v[k]); appliedKeys.push(k); });
+    r.setAttribute('data-theme', 'custom');
+    const mt = $('meta-theme'); if (mt) mt.setAttribute('content', t.c.bg);
+    const fl = $('bgflow'); if (t.flow.on) { fl.style.setProperty('--f1', t.flow.c1); fl.style.setProperty('--f2', t.flow.c2); fl.style.setProperty('--f3', t.flow.c3); fl.style.setProperty('--fs', t.flow.speed + 's'); fl.classList.add('on'); }
+    const pc = $('bgpic'); if (t.pic.url) { pc.style.backgroundImage = 'url("' + t.pic.url + '")'; pc.style.opacity = String(t.pic.dim); pc.classList.toggle('zoom', t.pic.zoom); }
+    const pf = $('theme-pfp'); if (t.pfp && !preview) { pf.src = t.pfp; pf.title = t.name; pf.hidden = false; }
+    if (!preview) { try { localStorage.setItem('gl-cvars', JSON.stringify(v)); } catch (e) {} }
+    readAcc(); setBgMode(t.bg, t.cp);
+  }
+  const curTheme = () => { const t = lsGet('gl-theme'); return (THEMES[t] || (typeof t === 'string' && /^c:[\w-]{1,40}$/.test(t))) ? t : siteTheme.theme; };
+  const curBg = () => { const b = lsGet('gl-bg'); return BG_LABELS[b] ? b : siteTheme.bg; };
+  function findCustom(key) {
+    const id = key.slice(2), f = customThemes.find((x) => x.id === id); if (f) return f;
+    if (!customLoaded) { try { const c = cleanTheme(JSON.parse(lsGet('gl-ctheme') || 'null')); if (c) return c; } catch (e) {} }
+    return null;
+  }
   function applyTheme() {
-    const t = curTheme(); document.documentElement.setAttribute('data-theme', t);
-    const mt = $('meta-theme'); if (mt) mt.setAttribute('content', THEMES[t][3]);
+    if (tbModal) return;
+    let key = curTheme(); const mt = $('meta-theme');
+    if (key.slice(0, 2) === 'c:') {
+      const ct = findCustom(key);
+      if (ct) { applyCustomLook(ct); lsSet('gl-eff', key); if (ct.id) lsSet('gl-ctheme', JSON.stringify(ct)); if (setPop) drawSettings(); return; }
+      if (customLoaded) { key = 'emerald'; lsSet('gl-theme', null); }
+    }
+    clearCustomLook(); const t = THEMES[key] ? key : 'emerald';
+    document.documentElement.setAttribute('data-theme', t); lsSet('gl-eff', t); if (mt) mt.setAttribute('content', THEMES[t][3]);
     readAcc(); setBgMode(curBg()); if (setPop) drawSettings();
   }
   let setPop = null;
@@ -2730,23 +2841,39 @@ window.GAMELOG_CONFIG = {
   function closeSettings() { if (setPop) { setPop.remove(); setPop = null; } setBtn.setAttribute('aria-expanded', 'false'); }
   function drawSettings() {
     if (!setPop) return;
-    const tcur = curTheme(), bcur = curBg();
-    const themes = h('div', { class: 'set-themes' }), bgs = h('div', { class: 'set-bgs' });
+    const tcur = curTheme(), bcur = curBg(), isCustom = tcur.slice(0, 2) === 'c:';
+    const themes = h('div', { class: 'set-themes' }), bgs = h('div', { class: 'set-bgs' + (isCustom ? ' off' : '') });
     Object.keys(THEMES).forEach((k) => {
       const b = h('button', { type: 'button', class: k === tcur ? 'on' : '', 'aria-label': THEMES[k][0] + ' theme' }, h('i'), h('span', { text: THEMES[k][0] }));
       b.firstChild.style.background = 'linear-gradient(135deg,' + THEMES[k][1] + ',' + THEMES[k][2] + ')';
       b.addEventListener('click', () => { lsSet('gl-theme', k); applyTheme(); });
       themes.append(b);
     });
-    BG_OK.forEach((k) => {
-      const b = h('button', { type: 'button', class: k === bcur ? 'on' : '' }, h('b', { text: BG_LABELS[k][0] }), h('span', { text: BG_LABELS[k][1] }));
+    Object.keys(BG_LABELS).forEach((k) => {
+      const b = h('button', { type: 'button', class: !isCustom && k === bcur ? 'on' : '' }, h('b', { text: BG_LABELS[k][0] }), h('span', { text: BG_LABELS[k][1] }));
       b.addEventListener('click', () => { lsSet('gl-bg', k); applyTheme(); });
       bgs.append(b);
     });
     const foot = h('div', { class: 'set-foot' });
     if (isEditor) foot.append(h('button', { type: 'button', class: 'primary', text: 'Use this for everyone', onclick: () => db.doc('settings/theme').set({ theme: curTheme(), bg: curBg(), updatedAt: Date.now() }).then(() => toast('Saved as the default for everyone')).catch(() => toast('Could not save. Are you signed in as owner?')) }));
     foot.append(h('button', { type: 'button', text: 'Back to site default', onclick: () => { lsSet('gl-theme', null); lsSet('gl-bg', null); applyTheme(); } }));
-    setPop.replaceChildren(h('h4', { text: 'Theme' }), themes, h('h4', { text: 'Background animation' }), bgs, foot);
+    const kids = [h('h4', { text: 'Theme' }), themes];
+    if (customThemes.length || isEditor) {
+      const cw = h('div', { class: 'set-custom' });
+      customThemes.forEach((t) => {
+        const on = tcur === 'c:' + t.id;
+        const av = t.pfp ? h('img', { src: t.pfp, alt: '' }) : h('i'); if (!t.pfp) av.style.background = 'linear-gradient(135deg,' + t.c.acc + ',' + t.c.acc2 + ')';
+        const b = h('div', { class: 'cb' + (on ? ' on' : ''), role: 'button', tabindex: '0' }, av, h('span', {}, t.name, t.game ? h('small', { text: t.game }) : null));
+        const pick = () => { lsSet('gl-theme', 'c:' + t.id); applyTheme(); };
+        b.addEventListener('click', pick); b.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') pick(); });
+        if (isEditor) b.append(h('button', { type: 'button', class: 'ced', text: '✎', 'aria-label': 'Edit ' + t.name, onclick: (ev) => { ev.stopPropagation(); closeSettings(); openThemeBuilder(t); } }));
+        cw.append(b);
+      });
+      kids.push(h('h4', { text: 'My custom themes' }), cw);
+      if (isEditor) kids.push(h('button', { type: 'button', class: 'primary', text: '+ Create a custom theme', onclick: () => { closeSettings(); openThemeBuilder(null); } }));
+    }
+    kids.push(h('h4', { text: isCustom ? 'Background animation (set by the custom theme)' : 'Background animation' }), bgs, foot);
+    setPop.replaceChildren(...kids);
   }
   function openSettings() {
     if (setPop) { closeSettings(); return; }
@@ -2757,6 +2884,101 @@ window.GAMELOG_CONFIG = {
   setBtn.addEventListener('click', (ev) => { ev.stopPropagation(); openSettings(); });
   document.addEventListener('click', (ev) => { if (setPop && !ev.composedPath().includes(setPop) && !ev.composedPath().includes(setBtn)) closeSettings(); });
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeSettings(); });
+
+  /* ----- custom theme builder (owner) ----- */
+  function imgToData(file, o) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type)) { reject(new Error('type')); return; }
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const sw = o.square ? Math.min(img.width, img.height) : img.width, sh = o.square ? Math.min(img.width, img.height) : img.height;
+        const sx = o.square ? (img.width - sw) / 2 : 0, sy = o.square ? (img.height - sh) / 2 : 0;
+        let scale = Math.min(1, o.max / Math.max(sw, sh, 1)), q = o.q || .85;
+        for (let tries = 0; tries < 9; tries++) {
+          const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(sw * scale)); c.height = Math.max(1, Math.round(sh * scale));
+          const x = c.getContext('2d'); if (o.mime === 'image/jpeg') { x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); }
+          x.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+          let d = c.toDataURL(o.mime, q); if (o.mime === 'image/webp' && !/^data:image\/webp/.test(d)) d = c.toDataURL('image/png');
+          if (d.length <= o.limit) { resolve(d); return; }
+          scale *= .8; q = Math.max(.5, q - .05);
+        }
+        reject(new Error('size'));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load')); };
+      img.src = url;
+    });
+  }
+  let tbModal = null;
+  function closeThemeBuilder() { if (tbModal) { tbModal.remove(); tbModal = null; } applyTheme(); }
+  function openThemeBuilder(existing) {
+    if (tbModal) { tbModal.remove(); tbModal = null; }
+    const d = cleanTheme(existing || { name: 'x' }, true); d.name = existing ? existing.name : '';
+    let raf = 0; const pv = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const t = cleanTheme(Object.assign({}, d, { name: d.name || 'preview' }), true); applyCustomLook(t, true); }); };
+    const sec = (t) => h('p', { class: 'lp-mh', text: t });
+    const chips = (opts, get, set, style) => { const box = h('div', { class: 'tb-chips' }); const draw = () => { box.replaceChildren(); opts.forEach(([k, label, fam]) => { const b = h('button', { type: 'button', text: label, class: get() === k ? 'on' : '' }); if (fam) b.style.fontFamily = fam; b.addEventListener('click', () => { set(k); draw(); pv(); sync(); }); box.append(b); }); }; draw(); return box; };
+    const colorLbl = (label, obj, key) => { const i = h('input', { type: 'color', value: obj[key] }); i.addEventListener('input', () => { obj[key] = i.value; pv(); }); return h('label', {}, label, i); };
+    const slider = (label, obj, key, min, max, step, fmt) => { const i = h('input', { type: 'range', min: String(min), max: String(max), step: String(step), value: String(obj[key]) }), out = h('span', { text: fmt(obj[key]) }); i.addEventListener('input', () => { obj[key] = +i.value; out.textContent = fmt(obj[key]); pv(); }); return h('label', {}, label, i, out); };
+    const check = (label, obj, key) => { const i = h('input', { type: 'checkbox' }); i.checked = !!obj[key]; i.addEventListener('change', () => { obj[key] = i.checked; pv(); }); return h('label', {}, i, label); };
+    const nameIn = h('input', { type: 'text', maxlength: '30', placeholder: 'Theme name (for example: Elden Ring)', value: d.name, 'aria-label': 'Theme name' }); nameIn.addEventListener('input', () => { d.name = nameIn.value; });
+    const gameSel = h('select', { 'aria-label': 'Link a game' }, h('option', { value: '', text: 'Not linked to a game' }), ...games.slice().sort((a, b) => a.name.localeCompare(b.name)).map((g) => h('option', { value: g.id, text: g.name })));
+    gameSel.addEventListener('change', () => { const g = games.find((x) => x.id === gameSel.value); if (!g) { d.game = ''; return; } d.game = g.name; if (!nameIn.value.trim()) { nameIn.value = g.name; d.name = g.name; } if (g.cover && TH_IMG_OK(g.cover, 60000)) { d.pfp = g.cover; drawPfp(); } });
+    const gm = games.find((g) => g.name === d.game); if (gm) gameSel.value = gm.id;
+    const pfp = h('img', { class: 'tb-pfp', alt: '' }), pfpLink = h('input', { type: 'url', placeholder: 'or paste a picture link', 'aria-label': 'Profile picture link', value: d.pfp && !/^data:/.test(d.pfp) ? d.pfp : '' });
+    const drawPfp = () => { if (d.pfp) { pfp.src = d.pfp; pfp.style.visibility = 'visible'; } else pfp.style.visibility = 'hidden'; };
+    const pfpUp = () => pickFile((f) => imgToData(f, { max: 128, square: true, mime: 'image/webp', q: .85, limit: 55000 }).then((x) => { d.pfp = x; pfpLink.value = ''; drawPfp(); }).catch(() => toast('That picture could not be used.')));
+    pfpLink.addEventListener('change', () => { const u = pfpLink.value.trim(); if (!u) { d.pfp = ''; drawPfp(); return; } if (!MEDIA_OK(u)) { toast('The link must start with https://'); return; } d.pfp = u; drawPfp(); });
+    drawPfp();
+    // particles
+    const own = h('div', { class: 'tb-sub' });
+    const kindSel = h('select', {}, h('option', { value: 'emoji', text: 'An emoji or symbol' }), h('option', { value: 'image', text: 'My own picture (transparent PNG)' }));
+    kindSel.value = d.cp.kind; const glyph = h('input', { type: 'text', maxlength: '8', value: d.cp.glyph, placeholder: 'Type or paste an emoji, like 🔥 ⚔️ 👑', 'aria-label': 'Emoji' });
+    glyph.addEventListener('input', () => { d.cp.glyph = glyph.value || '✨'; pv(); });
+    const cpLink = h('input', { type: 'url', placeholder: 'Picture link', value: d.cp.img && !/^data:/.test(d.cp.img) ? d.cp.img : '' });
+    cpLink.addEventListener('change', () => { const u = cpLink.value.trim(); if (u && !MEDIA_OK(u)) { toast('The link must start with https://'); return; } d.cp.img = u; pv(); });
+    const cpUp = h('button', { type: 'button', text: 'Upload picture', onclick: () => pickFile((f) => imgToData(f, { max: 128, mime: 'image/webp', q: .9, limit: 85000 }).then((x) => { d.cp.img = x; cpLink.value = ''; pv(); }).catch(() => toast('That picture could not be used.'))) });
+    const dirSel = h('select', {}, h('option', { value: 'up', text: 'Rise up' }), h('option', { value: 'down', text: 'Fall down' }), h('option', { value: 'drift', text: 'Drift around' })); dirSel.value = d.cp.dir; dirSel.addEventListener('change', () => { d.cp.dir = dirSel.value; pv(); });
+    const emRow = h('div', { class: 'lp-mrow' }, glyph), imRow = h('div', { class: 'lp-mrow' }, cpLink, cpUp);
+    const showKind = () => { emRow.hidden = d.cp.kind !== 'emoji'; imRow.hidden = d.cp.kind !== 'image'; }; kindSel.addEventListener('change', () => { d.cp.kind = kindSel.value; showKind(); pv(); }); showKind();
+    own.append(kindSel, emRow, imRow, dirSel, slider('Size', d.cp, 'size', 14, 90, 2, (v) => v + 'px'), slider('Amount', d.cp, 'count', 4, 60, 1, (v) => String(v)), slider('Speed', d.cp, 'speed', .3, 3, .1, (v) => v.toFixed(1) + '×'), check('Spin slowly', d.cp, 'spin'));
+    const bgOpts = Object.keys(BG_LABELS).map((k) => [k, BG_LABELS[k][0] + ' ' + BG_LABELS[k][1]]).concat([['custom', '🎨 My own']]);
+    const sync = () => { own.hidden = d.bg !== 'custom'; };
+    // flow + picture
+    const flowBox = h('div', { class: 'tb-sub' }, check('Flowing gradient background', d.flow, 'on'), h('div', { class: 'tb-colors' }, colorLbl('Color 1', d.flow, 'c1'), colorLbl('Color 2', d.flow, 'c2'), colorLbl('Color 3', d.flow, 'c3')), slider('Slow ↔ fast', d.flow, 'speed', 6, 60, 1, (v) => v + 's'));
+    flowBox.querySelector('input[type=range]').style.direction = 'rtl';
+    const picLink = h('input', { type: 'url', placeholder: 'Picture or GIF link (https://…)', value: d.pic.url && !/^data:/.test(d.pic.url) ? d.pic.url : '' });
+    picLink.addEventListener('change', () => { const u = picLink.value.trim(); if (u && !MEDIA_OK(u)) { toast('The link must start with https://'); return; } d.pic.url = u; pv(); });
+    const picUp = h('button', { type: 'button', text: 'Upload picture', onclick: () => pickFile((f) => imgToData(f, { max: 1600, mime: 'image/jpeg', q: .8, limit: 320000 }).then((x) => { d.pic.url = x; picLink.value = ''; pv(); }).catch(() => toast('That picture could not be used.'))) });
+    const picBox = h('div', { class: 'tb-sub' }, h('div', { class: 'lp-mrow' }, picLink, picUp, h('button', { type: 'button', class: 'danger', text: 'None', onclick: () => { d.pic.url = ''; picLink.value = ''; pv(); } })), slider('Brightness', d.pic, 'dim', .1, 1, .05, (v) => Math.round(v * 100) + '%'), check('Slow zoom movement', d.pic, 'zoom'));
+    const save = h('button', { type: 'button', class: 'primary', text: existing ? 'Save changes' : 'Save theme' });
+    save.addEventListener('click', () => {
+      const out = cleanTheme(d); if (!out) { toast('Give your theme a name first.'); return; }
+      const total = JSON.stringify(out).length; if (total > 800000) { toast('The pictures are too big together. Use links for some.'); return; }
+      save.disabled = true;
+      const data = Object.assign({}, out, { updatedAt: Date.now() });
+      const op = existing ? db.doc('themes/' + existing.id).set(Object.assign(data, { createdAt: existing.createdAt || Date.now() })) : db.collection('themes').add(Object.assign(data, { createdAt: Date.now() }));
+      op.then((ref) => { toast('Theme saved'); const id = existing ? existing.id : (ref && ref.id); if (id) lsSet('gl-theme', 'c:' + id); closeThemeBuilder(); }).catch(() => { toast('Could not save. Are you signed in as owner?'); save.disabled = false; });
+    });
+    const del = existing ? h('button', { type: 'button', class: 'danger', text: 'Delete theme', onclick: () => { if (!confirm('Delete this theme?')) return; db.doc('themes/' + existing.id).delete().then(() => { toast('Theme deleted'); if (lsGet('gl-theme') === 'c:' + existing.id) lsSet('gl-theme', null); closeThemeBuilder(); }).catch(() => toast('Could not delete. Are you signed in as owner?')); } }) : null;
+    tbModal = h('div', { class: 'lp-modal tb', role: 'dialog', 'aria-label': 'Custom theme' });
+    const card = h('div', { class: 'lp-mcard' },
+      h('h3', { text: existing ? 'Edit theme' : 'New custom theme' }),
+      h('p', { class: 'lp-note', text: 'Everything you change shows on the page right away. Pick a game if this theme is for one.' }),
+      sec('Name & picture'), nameIn, gameSel, h('div', { class: 'lp-mrow', style: 'align-items:center' }, pfp, pfpLink, h('button', { type: 'button', text: 'Upload', onclick: pfpUp }), h('button', { type: 'button', class: 'danger', text: 'None', onclick: () => { d.pfp = ''; pfpLink.value = ''; drawPfp(); } })),
+      sec('Colors'), h('div', { class: 'tb-colors' }, colorLbl('Background', d.c, 'bg'), colorLbl('Text', d.c, 'fg'), colorLbl('Accent', d.c, 'acc'), colorLbl('Second accent', d.c, 'acc2')),
+      sec('Headline font'), chips(Object.keys(NEWS_FONTS).map((k) => [k, NEWS_FONTS[k][0], NEWS_FONTS[k][1]]), () => d.fd, (k) => { d.fd = k; }),
+      sec('Text font'), chips(Object.keys(BODY_FONTS).map((k) => [k, BODY_FONTS[k][0], BODY_FONTS[k][1]]), () => d.fb, (k) => { d.fb = k; }),
+      sec('Moving background'), flowBox, h('p', { class: 'lp-note', text: 'Optional picture or GIF behind everything:' }), picBox,
+      sec('Floating animation'), chips(bgOpts, () => d.bg, (k) => { d.bg = k; }), own,
+      h('div', { class: 'lp-mrow' }, save, del, h('button', { type: 'button', text: 'Cancel', onclick: closeThemeBuilder })));
+    tbModal.append(card); sync();
+    document.body.append(tbModal); pv();
+  }
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && tbModal) closeThemeBuilder(); });
+  db.collection('themes').onSnapshot((snap) => {
+    customThemes = snap.docs.map((x) => { const t = cleanTheme(x.data()); if (t) { t.id = x.id; t.createdAt = +(x.data() || {}).createdAt || 0; } return t; }).filter(Boolean).sort((a, b) => a.createdAt - b.createdAt);
+    customLoaded = true; if (!tbModal) applyTheme(); else if (setPop) drawSettings();
+  }, () => { customLoaded = true; });
   applyTheme();
 
   /* ===== Show / hide the A.G.O.T.Y LIVE button (owner choice) ===== */
