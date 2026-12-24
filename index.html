@@ -183,6 +183,7 @@ html.glow h1,html.glow .brand,html.glow .agoty-title,html.glow .big{filter:drop-
 .tb-presets{display:flex;gap:6px;flex-wrap:wrap}
 .tb-presets button{padding:5px 12px;border-radius:999px;font-size:.78rem}
 .amb-row{display:flex;gap:6px;margin-bottom:6px}.amb-row input{flex:1;min-width:0}.amb-x,.amb-add,.amb-mode{background:rgba(var(--glass-rgb,255,255,255),.08);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}.amb-add{width:100%;margin-bottom:8px}.amb-modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.amb-mode.on{background:var(--accent);color:#04110a;border-color:var(--accent)}
+.amb-panel{display:flex;flex-direction:column;gap:6px;margin:6px 0;padding:10px;border:1px solid var(--line);border-radius:12px}.amb-ph{font-size:.8rem;color:var(--muted)}.amb-pick{text-align:left;background:rgba(var(--glass-rgb,255,255,255),.06);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:8px 10px;font:inherit;font-size:.85rem;cursor:pointer}.amb-pick.on{border-color:var(--accent);color:var(--accent)}.amb-panel .amb-prow{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;font-size:.85rem;text-align:left;margin:0}.amb-panel .amb-pn{text-align:left}.amb-prow input[type=checkbox]{flex:none;width:18px;height:18px;padding:0}.amb-prow input[type=range]{flex:1;min-width:60px;padding:0}.amb-pn{flex:0 1 38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set-amb{padding:6px 12px;border-radius:999px;font-size:.78rem;align-self:flex-start}
 .tb-pfp{width:54px;height:54px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--field);flex:none}
 .set-custom{display:flex;flex-wrap:wrap;gap:8px}
@@ -2846,8 +2847,14 @@ window.GAMELOG_CONFIG = {
   }
   function refreshHero() { const m = curThemeHero || siteHero; if (m) renderHero(m, true); else if (heroTouched) renderHero(HERO_DEF, true); }
   function stopAmb() { ambAudios.forEach((a) => { try { a.pause(); } catch (e) {} }); }
-  function ambPlay(a) { if (!a) return; const p = a.play(); if (p && p.catch) p.catch(() => {}); }
-function tryAmb() { if (ambAudios.length && lsGet('gl-amb') !== '0' && !tbModal) { if (ambMode === 'mix') ambAudios.forEach(ambPlay); else ambPlay(ambAudios[ambIdx]); } }
+  function ambPrefs() { try { return JSON.parse(lsGet('gl-ambp') || '{}') || {}; } catch (e) { return {}; } }
+function ambPref(u) { return ambPrefs()[u] || {}; }
+function ambSetPref(u, o) { const all = ambPrefs(); all[u] = Object.assign(all[u] || {}, o); lsSet('gl-ambp', JSON.stringify(all)); }
+function ambVolOf(a) { const v = ambPref(a._u).v; return Math.min(1, Math.max(0, ambVol * (v == null ? 1 : v))); }
+function ambName(u) { let n = u.split('?')[0].split('/').pop(); try { n = decodeURIComponent(n); } catch (e) {} return n.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Sound'; }
+function ambPick(i) { if (!ambAudios[i] || ambMode === 'mix') return; try { ambAudios[ambIdx].pause(); } catch (e) {} ambIdx = i; try { ambAudios[i].currentTime = 0; } catch (e) {} lsSet('gl-amb', null); tryAmb(); }
+function ambPlay(a) { if (!a) return; const p = a.play(); if (p && p.catch) p.catch(() => {}); }
+function tryAmb() { if (ambAudios.length && lsGet('gl-amb') !== '0' && !tbModal) { if (ambMode === 'mix') ambAudios.forEach((a) => { a.volume = ambVolOf(a); if (ambPref(a._u).on === false) { try { a.pause(); } catch (e) {} } else ambPlay(a); }); else ambPlay(ambAudios[ambIdx]); } }
 function ambNext() {
   if (ambAudios.length < 2 || ambMode === 'mix') return;
   const cur = ambAudios[ambIdx]; try { cur.pause(); cur.currentTime = 0; } catch (e) {}
@@ -2861,10 +2868,10 @@ function ambNext() {
   if (ambUrl !== key) {
     stopAmb(); ambMode = cfg.mode; ambUrl = key;
     const solo = ambMode === 'mix' || tr.length === 1;
-    ambAudios = tr.map((u) => { try { const a = new Audio(u); a.loop = solo; if (!solo) { a.addEventListener('ended', ambNext); a.addEventListener('error', () => { if (ambAudios[ambIdx] === a) ambNext(); }); } return a; } catch (e) { return null; } }).filter(Boolean);
+    ambAudios = tr.map((u) => { try { const a = new Audio(u); a._u = u; a.loop = solo; if (!solo) { a.addEventListener('ended', ambNext); a.addEventListener('error', () => { if (ambAudios[ambIdx] === a) ambNext(); }); } return a; } catch (e) { return null; } }).filter(Boolean);
     ambIdx = ambMode === 'shuffle' ? Math.floor(Math.random() * ambAudios.length) : 0;
   }
-  ambAudios.forEach((a) => { a.volume = cfg.vol; }); ambVol = cfg.vol; tryAmb();
+  ambVol = cfg.vol; ambAudios.forEach((a) => { a.volume = ambVolOf(a); }); tryAmb();
   }
   function clearCustomLook(keep) {
     const r = document.documentElement; appliedKeys.forEach((k) => r.style.removeProperty(k)); appliedKeys = [];
@@ -2965,6 +2972,19 @@ function ambNext() {
       });
       kids.push(h('h4', { text: 'My custom themes' }), cw);
       if (isEditor) kids.push(h('button', { type: 'button', class: 'primary', text: '+ Create a custom theme', onclick: () => { closeSettings(); openThemeBuilder(null); } }));
+    }
+    if (ambAudios.length > 1) {
+      const mixM = ambMode === 'mix';
+      kids.push(h('div', { class: 'amb-panel' }, h('div', { class: 'amb-ph', text: mixM ? '🎚 Mix your sounds' : '🎵 Pick a sound' }),
+        ...ambAudios.map((a, i) => {
+          const nm = ambName(a._u);
+          if (!mixM) return h('button', { type: 'button', class: 'amb-pick' + (i === ambIdx ? ' on' : ''), text: (i === ambIdx ? '▶ ' : '') + nm, onclick: () => { ambPick(i); drawSettings(); } });
+          const pf = ambPref(a._u), cb = h('input', { type: 'checkbox', 'aria-label': nm + ' on/off' }), rg = h('input', { type: 'range', min: '0', max: '1', step: '0.05', 'aria-label': nm + ' volume' });
+          cb.checked = pf.on !== false; rg.value = pf.v == null ? 1 : pf.v;
+          cb.addEventListener('change', () => { ambSetPref(a._u, { on: cb.checked }); if (cb.checked) { lsSet('gl-amb', null); } tryAmb(); if (!cb.checked) { try { a.pause(); } catch (e) {} } });
+          rg.addEventListener('input', () => { ambSetPref(a._u, { v: +rg.value }); a.volume = ambVolOf(a); });
+          return h('label', { class: 'amb-prow' }, cb, h('span', { class: 'amb-pn', text: nm }), rg);
+        })));
     }
     if (ambAudios.length > 1 && ambMode !== 'mix') kids.push(h('button', { type: 'button', class: 'set-amb', text: '⏭ Next theme track', onclick: () => { if (lsGet('gl-amb') === '0') { lsSet('gl-amb', null); } ambNext(); drawSettings(); } }));
     if (ambUrl) kids.push(h('button', { type: 'button', class: 'set-amb', text: lsGet('gl-amb') === '0' ? '🔇 Theme sound: off' : '🔊 Theme sound: on', onclick: () => { if (lsGet('gl-amb') === '0') { lsSet('gl-amb', null); tryAmb(); } else { lsSet('gl-amb', '0'); stopAmb(); } drawSettings(); } }));
