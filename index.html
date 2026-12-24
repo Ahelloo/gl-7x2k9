@@ -182,6 +182,7 @@ html.glow h1,html.glow .brand,html.glow .agoty-title,html.glow .big{filter:drop-
 .cfx{position:fixed;z-index:9990;pointer-events:none;left:0;top:0}
 .tb-presets{display:flex;gap:6px;flex-wrap:wrap}
 .tb-presets button{padding:5px 12px;border-radius:999px;font-size:.78rem}
+.amb-row{display:flex;gap:6px;margin-bottom:6px}.amb-row input{flex:1;min-width:0}.amb-x,.amb-add,.amb-mode{background:rgba(var(--glass-rgb,255,255,255),.08);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}.amb-add{width:100%;margin-bottom:8px}.amb-modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.amb-mode.on{background:var(--accent);color:#04110a;border-color:var(--accent)}
 .set-amb{padding:6px 12px;border-radius:999px;font-size:.78rem;align-self:flex-start}
 .tb-pfp{width:54px;height:54px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--field);flex:none}
 .set-custom{display:flex;flex-wrap:wrap;gap:8px}
@@ -2816,7 +2817,7 @@ window.GAMELOG_CONFIG = {
       pic: { url: TH_IMG_OK(pc.url, 330000) ? pc.url : '', dim: clampN(pc.dim, .1, 1, .35), zoom: pc.zoom !== false },
       fx: { grain: clampN(fx.grain, 0, 100, 0), vig: clampN(fx.vig, 0, 100, 0), fog: clampN(fx.fog, 0, 100, 0), scan: clampN(fx.scan, 0, 100, 0), glow: clampN(fx.glow, 0, 100, 0), flick: ['off', 'subtle', 'strong'].includes(fx.flick) ? fx.flick : 'off' },
       click: { kind: ['none', 'ripple', 'sparks', 'glyph'].includes(cl.kind) ? cl.kind : 'none', glyph: String(cl.glyph || '✨').slice(0, 8) },
-      amb: { url: MEDIA_OK(am.url) ? am.url : '', vol: clampN(am.vol, .05, 1, .4) },
+      amb: { tracks: (Array.isArray(am.tracks) ? am.tracks : (am.url ? [am.url] : [])).filter(MEDIA_OK).slice(0, 6), mode: ['order', 'shuffle', 'mix'].includes(am.mode) ? am.mode : 'order', vol: clampN(am.vol, .05, 1, .4) },
       ld: { tag: String(ld.tag || '').slice(0, 40), icon: String(ld.icon || '').slice(0, 6) },
       cfd: { url: FONT_OK(cfd.url) ? cfd.url : '', name: String(cfd.name || '').slice(0, 40) }, cfb: { url: FONT_OK(cfb.url) ? cfb.url : '', name: String(cfb.name || '').slice(0, 40) },
       hero: cleanHero(x.hero)
@@ -2835,7 +2836,7 @@ window.GAMELOG_CONFIG = {
       '--font-d': (t.cfd.url ? "'GLHead'," : '') + NEWS_FONTS[t.fd][1], '--font-b': (t.cfb.url ? "'GLBody'," : '') + BODY_FONTS[t.fb][1]
     };
   }
-  let curThemeHero = null, clickFx = null, ambAudio = null, ambUrl = '', ambVol = .4;
+  let curThemeHero = null, clickFx = null, ambAudios = [], ambUrl = '', ambVol = .4, ambMode = 'order', ambIdx = 0;
   const fontFaces = {};
   function ensureFont(fam, url) {
     if (fontFaces[fam] && fontFaces[fam].url === url) return;
@@ -2844,12 +2845,26 @@ window.GAMELOG_CONFIG = {
     try { const f = new FontFace(fam, 'url("' + url.replace(/"/g, '%22') + '")'); fontFaces[fam] = { url, face: f }; f.load().then(() => { document.fonts.add(f); }).catch(() => {}); } catch (e) {}
   }
   function refreshHero() { const m = curThemeHero || siteHero; if (m) renderHero(m, true); else if (heroTouched) renderHero(HERO_DEF, true); }
-  function stopAmb() { if (ambAudio) { try { ambAudio.pause(); } catch (e) {} } }
-  function tryAmb() { if (ambAudio && lsGet('gl-amb') !== '0' && !tbModal) { const p = ambAudio.play(); if (p && p.catch) p.catch(() => {}); } }
+  function stopAmb() { ambAudios.forEach((a) => { try { a.pause(); } catch (e) {} }); }
+  function ambPlay(a) { if (!a) return; const p = a.play(); if (p && p.catch) p.catch(() => {}); }
+function tryAmb() { if (ambAudios.length && lsGet('gl-amb') !== '0' && !tbModal) { if (ambMode === 'mix') ambAudios.forEach(ambPlay); else ambPlay(ambAudios[ambIdx]); } }
+function ambNext() {
+  if (ambAudios.length < 2 || ambMode === 'mix') return;
+  const cur = ambAudios[ambIdx]; try { cur.pause(); cur.currentTime = 0; } catch (e) {}
+  if (ambMode === 'shuffle') { let n = ambIdx; while (n === ambIdx) n = Math.floor(Math.random() * ambAudios.length); ambIdx = n; } else ambIdx = (ambIdx + 1) % ambAudios.length;
+  tryAmb();
+}
   function setAmbience(cfg) {
-    if (!cfg || !cfg.url) { stopAmb(); ambAudio = null; ambUrl = ''; return; }
-    if (ambUrl !== cfg.url) { stopAmb(); try { ambAudio = new Audio(cfg.url); ambAudio.loop = true; } catch (e) { ambAudio = null; } ambUrl = cfg.url; }
-    if (ambAudio) { ambAudio.volume = cfg.vol; ambVol = cfg.vol; tryAmb(); }
+    const tr = (cfg && cfg.tracks) || [];
+  if (!tr.length) { stopAmb(); ambAudios = []; ambUrl = ''; return; }
+  const key = tr.join('|') + '#' + cfg.mode;
+  if (ambUrl !== key) {
+    stopAmb(); ambMode = cfg.mode; ambUrl = key;
+    const solo = ambMode === 'mix' || tr.length === 1;
+    ambAudios = tr.map((u) => { try { const a = new Audio(u); a.loop = solo; if (!solo) { a.addEventListener('ended', ambNext); a.addEventListener('error', () => { if (ambAudios[ambIdx] === a) ambNext(); }); } return a; } catch (e) { return null; } }).filter(Boolean);
+    ambIdx = ambMode === 'shuffle' ? Math.floor(Math.random() * ambAudios.length) : 0;
+  }
+  ambAudios.forEach((a) => { a.volume = cfg.vol; }); ambVol = cfg.vol; tryAmb();
   }
   function clearCustomLook(keep) {
     const r = document.documentElement; appliedKeys.forEach((k) => r.style.removeProperty(k)); appliedKeys = [];
@@ -2951,6 +2966,7 @@ window.GAMELOG_CONFIG = {
       kids.push(h('h4', { text: 'My custom themes' }), cw);
       if (isEditor) kids.push(h('button', { type: 'button', class: 'primary', text: '+ Create a custom theme', onclick: () => { closeSettings(); openThemeBuilder(null); } }));
     }
+    if (ambAudios.length > 1 && ambMode !== 'mix') kids.push(h('button', { type: 'button', class: 'set-amb', text: '⏭ Next theme track', onclick: () => { if (lsGet('gl-amb') === '0') { lsSet('gl-amb', null); } ambNext(); drawSettings(); } }));
     if (ambUrl) kids.push(h('button', { type: 'button', class: 'set-amb', text: lsGet('gl-amb') === '0' ? '🔇 Theme sound: off' : '🔊 Theme sound: on', onclick: () => { if (lsGet('gl-amb') === '0') { lsSet('gl-amb', null); tryAmb(); } else { lsSet('gl-amb', '0'); stopAmb(); } drawSettings(); } }));
     kids.push(h('h4', { text: isCustom ? 'Background animation (set by the custom theme)' : 'Background animation' }), bgs, foot);
     setPop.replaceChildren(...kids);
@@ -3050,8 +3066,21 @@ window.GAMELOG_CONFIG = {
     const ckShow = () => { ckGlyph.hidden = d.click.kind !== 'glyph'; }; ckSel.addEventListener('change', () => { d.click.kind = ckSel.value; ckShow(); pv(); }); ckShow();
     const ckBox = h('div', { class: 'tb-sub' }, ckSel, ckGlyph, h('p', { class: 'lp-note', text: 'Shows where a viewer taps or clicks.' }));
     // ambience
-    const ambIn = h('input', { type: 'url', placeholder: 'Sound file link (media/fog.mp3 or https://…)', value: d.amb.url, 'aria-label': 'Ambient sound link' }); ambIn.addEventListener('change', () => { const u = ambIn.value.trim(); if (u && !MEDIA_OK(u)) { toast('Use a link starting with https:// or media/'); return; } d.amb.url = u; });
-    const ambBox = h('div', { class: 'tb-sub' }, ambIn, slider('Volume', d.amb, 'vol', .05, 1, .05, (v) => Math.round(v * 100) + '%'), h('p', { class: 'lp-note', text: 'A quiet looping sound (rain, wind, a theme loop). Put the file in your media folder on GitHub and paste its path. It starts after the viewer’s first tap, and they can turn it off in settings.' }));
+    const ambList = h('div', { class: 'amb-list' });
+    const ambModes = h('div', { class: 'amb-modes' });
+    const MODES = [['order', '▶ In order'], ['shuffle', '🔀 Shuffle'], ['mix', '🎚 Mix together']];
+    const drawAmb = () => {
+      ambList.replaceChildren(); ambModes.replaceChildren();
+      d.amb.tracks.forEach((u, i) => {
+        const inp = h('input', { type: 'url', placeholder: 'Sound ' + (i + 1) + ' (media/fog.mp3 or https://…)', value: u, 'aria-label': 'Sound ' + (i + 1) + ' link' });
+        inp.addEventListener('change', () => { const v = inp.value.trim(); if (v && !MEDIA_OK(v)) { toast('Use a link starting with https:// or media/'); inp.value = u; return; } d.amb.tracks[i] = v; });
+        ambList.append(h('div', { class: 'amb-row' }, inp, h('button', { type: 'button', class: 'amb-x', text: '✕', 'aria-label': 'Remove sound ' + (i + 1), onclick: () => { d.amb.tracks.splice(i, 1); drawAmb(); } })));
+      });
+      if (d.amb.tracks.length < 6) ambList.append(h('button', { type: 'button', class: 'amb-add', text: '+ Add ' + (d.amb.tracks.length ? 'another sound' : 'a sound'), onclick: () => { d.amb.tracks.push(''); drawAmb(); } }));
+      if (d.amb.tracks.length > 1) MODES.forEach(([k, t]) => ambModes.append(h('button', { type: 'button', class: 'amb-mode' + (d.amb.mode === k ? ' on' : ''), text: t, onclick: () => { d.amb.mode = k; drawAmb(); } })));
+    };
+    drawAmb();
+    const ambBox = h('div', { class: 'tb-sub' }, ambList, ambModes, slider('Volume', d.amb, 'vol', .05, 1, .05, (v) => Math.round(v * 100) + '%'), h('p', { class: 'lp-note', text: 'Add up to 6 sounds. In order / Shuffle plays them one after another and loops the list; Mix plays them all at the same time (e.g. rain + wind). Put files in your media folder on GitHub and paste their paths. It starts after the viewer’s first tap, and they can turn it off in settings.' }));
     // loading screen
     const ldTag = h('input', { type: 'text', maxlength: '40', value: d.ld.tag, placeholder: 'Loading screen sentence (example: Welcome back to Silent Hill)', 'aria-label': 'Loading screen sentence' }); ldTag.addEventListener('input', () => { d.ld.tag = ldTag.value; });
     const ldIcon = h('input', { type: 'text', maxlength: '6', value: d.ld.icon, placeholder: 'Loading icon emoji (example: 🦋)', 'aria-label': 'Loading icon' }); ldIcon.addEventListener('input', () => { d.ld.icon = ldIcon.value; });
